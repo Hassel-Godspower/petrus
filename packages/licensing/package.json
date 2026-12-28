@@ -1,0 +1,1 @@
+{"name":"@petrus/licensing","version":"0.1.0","private":true,"type":"module","scripts":{"verify":"node verify-license.mjs"}}
