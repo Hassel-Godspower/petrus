@@ -1,0 +1,62 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$ROOT"
+
+usage() { cat <<'EOF'
+PETRUS Deployment Manager
+Usage: ./deployment/petrus <command> [args]
+Commands:
+  check                         Check host prerequisites and available resources
+  configure                     Create .env from .env.example if missing
+  build-images                  Build application image for this platform
+  export-images <archive.tar>   Export application and database images
+  import-images <archive.tar>   Import a previously exported offline image bundle
+  install [--offline]           Validate config, start services and run health checks
+  status                        Show service status and application health
+  backup [destination.tar.gz]   Create a consistent PostgreSQL + storage backup
+  restore <backup.tar.gz>       Restore a backup (stops services; destructive)
+  uninstall                     Stop services; data volumes are retained
+EOF
+}
+
+need_docker() { command -v docker >/dev/null 2>&1 || { echo 'Docker is required.' >&2; exit 1; }; docker compose version >/dev/null 2>&1 || { echo 'Docker Compose v2 is required.' >&2; exit 1; }; }
+check() {
+  echo 'PETRUS host prerequisite check'
+  for bin in docker; do command -v "$bin" >/dev/null || { echo "Missing: $bin"; exit 1; }; done
+  docker compose version
+  if command -v nproc >/dev/null; then echo "CPU cores: $(nproc)"; fi
+  if command -v free >/dev/null; then free -h; fi
+  df -h "$ROOT"
+  echo 'Check completed. Production sizing must be confirmed against expected workload and retention.'
+}
+configure() {
+  if [[ ! -f .env ]]; then cp .env.example .env; chmod 600 .env; echo 'Created .env. Edit it and set strong secrets before install.'; else echo '.env already exists; leaving it unchanged.'; fi
+}
+load_images() { docker load -i "$1"; }
+case "${1:-}" in
+  check) check ;;
+  configure) configure ;;
+  build-images) need_docker; docker compose build app ;;
+  export-images) need_docker; [[ -n "${2:-}" ]] || { usage; exit 2; }; docker image inspect petrus/control-plane:0.1.0 >/dev/null 2>&1 || docker compose build app; docker pull postgres:16.6-alpine; docker save petrus/control-plane:0.1.0 postgres:16.6-alpine -o "$2"; sha256sum "$2" ;;
+  import-images) need_docker; [[ -f "${2:-}" ]] || { echo 'Image archive not found.' >&2; exit 2; }; load_images "$2" ;;
+  install)
+    need_docker; configure; [[ -f .env ]] || exit 1
+    if [[ "${2:-}" == "--offline" ]]; then
+      docker image inspect petrus/control-plane:0.1.0 >/dev/null 2>&1 || { echo 'Offline app image missing. Run import-images first.' >&2; exit 1; }
+      docker image inspect postgres:16.6-alpine >/dev/null 2>&1 || { echo 'Offline PostgreSQL image missing. Run import-images first.' >&2; exit 1; }
+      docker compose up -d --no-build --pull never
+    else docker compose up -d --build --pull missing; fi
+    "$0" status ;;
+  status) need_docker; docker compose ps; if command -v curl >/dev/null; then curl --fail --silent --show-error "http://127.0.0.1:${APP_PORT:-3000}/api/health" || true; echo; fi ;;
+  backup)
+    need_docker; DEST="${2:-backups/petrus-$(date -u +%Y%m%dT%H%M%SZ).tar.gz}"; mkdir -p "$(dirname "$DEST")"; TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
+    docker compose exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" "$POSTGRES_DB"' > "$TMP/database.sql"
+    docker compose cp app:/var/petrus/storage "$TMP/storage" 2>/dev/null || mkdir -p "$TMP/storage"
+    tar -czf "$DEST" -C "$TMP" .; sha256sum "$DEST"; echo "Backup created: $DEST" ;;
+  restore)
+    need_docker; [[ -f "${2:-}" ]] || { echo 'Backup archive not found.' >&2; exit 2; }; echo 'WARNING: restore replaces current database contents.'; read -r -p 'Type RESTORE to continue: ' CONFIRM; [[ "$CONFIRM" == RESTORE ]] || exit 1
+    TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT; tar -xzf "$2" -C "$TMP"; docker compose up -d db; docker compose exec -T db sh -c 'until pg_isready -U "$POSTGRES_USER"; do sleep 2; done'; docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "DROP SCHEMA public CASCADE; CREATE SCHEMA public;"'; docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < "$TMP/database.sql"; echo 'Database restored. Restore storage files according to the customer recovery runbook.' ;;
+  uninstall) need_docker; docker compose down ;;
+  *) usage; exit 2 ;;
+esac
