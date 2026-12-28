@@ -1,0 +1,43 @@
+services:
+  db:
+    image: postgres:16.6-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-petrus}
+      POSTGRES_USER: ${POSTGRES_USER:-petrus}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - petrus-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-petrus} -d ${POSTGRES_DB:-petrus}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks: [petrus-private]
+  app:
+    build:
+      context: .
+      dockerfile: deployment/Dockerfile
+    image: petrus/control-plane:0.1.0
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-petrus}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-petrus}
+      NODE_ENV: production
+      PETRUS_STORAGE_PATH: /var/petrus/storage
+    ports:
+      - "${APP_PORT:-3000}:3000"
+    volumes:
+      - petrus-storage:/var/petrus/storage
+      - ./license:/app/license:ro
+    depends_on:
+      db:
+        condition: service_healthy
+    networks: [petrus-private]
+networks:
+  petrus-private:
+    internal: true
+    driver: bridge
+volumes:
+  petrus-db:
+  petrus-storage:
