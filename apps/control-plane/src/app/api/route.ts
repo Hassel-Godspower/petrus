@@ -1,0 +1,2 @@
+import {NextResponse} from "next/server";import {eq} from "drizzle-orm";import {db} from "@/lib/db";import {companies} from "@/lib/schema";
+export async function GET(_req:Request,{params}:{params:Promise<{id:string}>}){const {id}=await params;const c=(await db.select().from(companies).where(eq(companies.id,id)).limit(1))[0];return c?NextResponse.json({company:c}):NextResponse.json({error:"Not found"},{status:404})}
