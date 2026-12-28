@@ -1,0 +1,1 @@
+import Link from "next/link";export default function NotFound(){return <main style={{padding:60,textAlign:"center"}}><h1>Company environment not found</h1><Link href="/companies">Return to company environments</Link></main>}
