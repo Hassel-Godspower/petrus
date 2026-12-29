@@ -6,6 +6,7 @@ import {
   Database,
   HardDriveDownload,
   ShieldCheck,
+  Users,
   Workflow,
 } from "lucide-react";
 
@@ -15,6 +16,13 @@ const tiles = [
     title: "Company Application Generator",
     text: "Create a company-branded environment with operating model, facilities, departments and capabilities.",
     href: "/companies",
+    tag: "READY",
+  },
+  {
+    icon: Users,
+    title: "Workforce",
+    text: "Employee directory and attendance reports for management oversight.",
+    href: "/workforce",
     tag: "READY",
   },
   {
