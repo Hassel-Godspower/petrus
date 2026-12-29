@@ -1,0 +1,47 @@
+# PETRUS development Compose profile
+# Use: docker compose -f docker-compose.dev.yml up -d
+# Does NOT use the internal-only network so host access is convenient.
+# Never use this file for production customer deployments.
+
+services:
+  db:
+    image: postgres:16.6-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-petrus}
+      POSTGRES_USER: ${POSTGRES_USER:-petrus}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    ports:
+      - "5432:5432"
+    volumes:
+      - petrus-db-dev:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-petrus} -d ${POSTGRES_DB:-petrus}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # Optional: run the app in Docker during development.
+  # Prefer `pnpm dev` on the host for faster iteration.
+  app:
+    profiles: ["app"]
+    build:
+      context: .
+      dockerfile: deployment/Dockerfile
+    image: petrus/control-plane:dev
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-petrus}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-petrus}
+      NODE_ENV: development
+      PETRUS_STORAGE_PATH: /var/petrus/storage
+    ports:
+      - "${APP_PORT:-3000}:3000"
+    volumes:
+      - petrus-storage-dev:/var/petrus/storage
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  petrus-db-dev:
+  petrus-storage-dev:
