@@ -53,3 +53,65 @@ No existing tables, APIs or documented contracts were removed. All changes prese
 - Attendance terminal kiosk mode.
 - Hybrid sync prototype.
 - Signed release packaging with SBOM.
+
+## Session 2 — Identity & Attendance Foundation (2026-12-29)
+
+### Completed
+- Employee management API: `GET/POST /api/employees`
+- Attendance API: `GET/POST /api/attendance` (check-in, check-out, supervisor correction, duplicate prevention)
+- Zod schemas: `lib/employee.ts`, `lib/attendance.ts`
+- Kiosk terminal UI: `/kiosk` (restricted employee registration surface)
+- Home page updated with Attendance Terminal tile and v0.1.1 branding
+- Health endpoint enriched (version, installationId, capabilities)
+
+### Design notes
+- Duplicate registration blocked within 60 seconds for the same employee + event type.
+- Supervisor corrections require `correctedBy` + mandatory notes; recorded as `event_type=correction`.
+- Kiosk has no management settings; employees identify by employee number only (badge/PIN/biometric integration points reserved).
+- All workforce actions write audit events.
+
+### Files added this session
+- `apps/control-plane/src/lib/employee.ts`
+- `apps/control-plane/src/lib/attendance.ts`
+- `apps/control-plane/src/app/api/employees/route.ts`
+- `apps/control-plane/src/app/api/attendance/route.ts`
+- `apps/control-plane/src/app/kiosk/page.tsx`
+
+### Files updated this session
+- `apps/control-plane/src/app/page.tsx`
+- `apps/control-plane/src/app/api/health/route.ts`
+- `docs/ENGINEERING-LOG.md`
+
+### Next
+1. Generate `pnpm-lock.yaml` on a machine with ≥4 GiB RAM and verify `pnpm typecheck && pnpm build`.
+2. Apply migrations and smoke-test: create company → create employees → kiosk check-in/out.
+3. Employee list UI under control plane (management view of attendance + workforce).
+4. Keycloak / OIDC scaffold design.
+5. Workflow engine evaluation.
+
+## Session 3 — Workforce UI + Identity & Workflow Design (2026-12-29)
+
+### Completed
+- Management workforce UI at `/workforce` (employee list + create form + attendance report)
+- Home page tile for Workforce
+- Identity / OIDC / Keycloak scaffold design: `docs/IDENTITY-OIDC.md`
+- Workflow engine evaluation (Temporal recommended): `docs/WORKFLOW-ENGINE-EVALUATION.md`
+
+### Design decisions recorded
+- **Identity:** Customer-operated Keycloak (or any OIDC IdP); phased replacement of dev token; kiosk uses device + employee number, not full IdP login per field worker.
+- **Workflow:** Temporal as primary durable engine (MIT, TS SDK, versioning); Flowable optional later for visual BPMN; do not embed n8n.
+
+### Files added
+- `apps/control-plane/src/app/workforce/page.tsx`
+- `docs/IDENTITY-OIDC.md`
+- `docs/WORKFLOW-ENGINE-EVALUATION.md`
+
+### Files updated
+- `apps/control-plane/src/app/page.tsx`
+- `docs/ENGINEERING-LOG.md`
+
+### Next
+1. Lockfile + typecheck/build on adequate RAM host
+2. Migration 0003: cases / case_events for workflow foundation
+3. OIDC Phase A–B (config + callback routes) when identity work is prioritised
+4. Temporal worker package when workflow implementation starts
