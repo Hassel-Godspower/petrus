@@ -1,0 +1,167 @@
+# PETRUS optional workflow engines
+# Usage:
+#   docker compose -f docker-compose.yml -f docker-compose.workflows.yml --profile temporal up -d
+#   docker compose -f docker-compose.workflows.yml --profile flowable up -d
+#   docker compose -f docker-compose.workflows.yml --profile activepieces up -d
+#   docker compose -f docker-compose.workflows.yml --profile nodered up -d
+#   docker compose -f docker-compose.workflows.yml --profile langflow up -d
+#
+# None of these are required for basic company generator / attendance.
+# All run on customer infrastructure. No HighValue connection.
+
+services:
+  # ── Temporal (primary durable approvals) ──────────────────────────
+  temporal-postgresql:
+    profiles: ["temporal"]
+    image: postgres:16.6-alpine
+    environment:
+      POSTGRES_PASSWORD: temporal
+      POSTGRES_USER: temporal
+    volumes:
+      - petrus-temporal-db:/var/lib/postgresql/data
+    networks: [petrus-workflows]
+
+  temporal:
+    profiles: ["temporal"]
+    image: temporalio/auto-setup:1.25.2
+    depends_on:
+      - temporal-postgresql
+    environment:
+      DB: postgres12
+      DB_PORT: 5432
+      POSTGRES_USER: temporal
+      POSTGRES_PWD: temporal
+      POSTGRES_SEEDS: temporal-postgresql
+      DYNAMIC_CONFIG_FILE_PATH: config/dynamicconfig/development-sql.yaml
+    ports:
+      - "7233:7233"
+    networks: [petrus-workflows]
+
+  temporal-ui:
+    profiles: ["temporal"]
+    image: temporalio/ui:2.31.2
+    depends_on:
+      - temporal
+    environment:
+      TEMPORAL_ADDRESS: temporal:7233
+      TEMPORAL_CORS_ORIGINS: http://localhost:3000
+    ports:
+      - "8080:8080"
+    networks: [petrus-workflows]
+
+  petrus-worker:
+    profiles: ["temporal"]
+    build:
+      context: .
+      dockerfile: deployment/workflows/temporal/Dockerfile.worker
+    depends_on:
+      - temporal
+    env_file: .env
+    environment:
+      TEMPORAL_ADDRESS: temporal:7233
+      TEMPORAL_NAMESPACE: default
+      PETRUS_TASK_QUEUE: petrus-approvals
+      DATABASE_URL: postgresql://${POSTGRES_USER:-petrus}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-petrus}
+    networks:
+      - petrus-workflows
+      - default
+
+  # ── Flowable OSS (optional BPMN 2.0) ──────────────────────────────
+  flowable:
+    profiles: ["flowable"]
+    image: flowable/flowable-rest:7.1.0
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://flowable-db:5432/flowable
+      SPRING_DATASOURCE_USERNAME: flowable
+      SPRING_DATASOURCE_PASSWORD: flowable
+    ports:
+      - "8081:8080"
+    depends_on:
+      - flowable-db
+    networks: [petrus-workflows]
+
+  flowable-db:
+    profiles: ["flowable"]
+    image: postgres:16.6-alpine
+    environment:
+      POSTGRES_DB: flowable
+      POSTGRES_USER: flowable
+      POSTGRES_PASSWORD: flowable
+    volumes:
+      - petrus-flowable-db:/var/lib/postgresql/data
+    networks: [petrus-workflows]
+
+  # ── Activepieces Community (MIT core only — do not enable EE) ───
+  activepieces:
+    profiles: ["activepieces"]
+    image: ghcr.io/activepieces/activepieces:0.39.6
+    environment:
+      AP_ENVIRONMENT: prod
+      AP_EDITION: ce
+      AP_ENCRYPTION_KEY: ${AP_ENCRYPTION_KEY:-replace-with-32-char-secret!!}
+      AP_JWT_SECRET: ${AP_JWT_SECRET:-replace-with-long-random-jwt-secret}
+      AP_FRONTEND_URL: http://localhost:8082
+      AP_POSTGRES_DATABASE: activepieces
+      AP_POSTGRES_HOST: activepieces-db
+      AP_POSTGRES_PORT: 5432
+      AP_POSTGRES_USERNAME: activepieces
+      AP_POSTGRES_PASSWORD: activepieces
+      AP_REDIS_HOST: activepieces-redis
+      AP_REDIS_PORT: 6379
+      AP_TELEMETRY: "false"
+    ports:
+      - "8082:80"
+    depends_on:
+      - activepieces-db
+      - activepieces-redis
+    networks: [petrus-workflows]
+
+  activepieces-db:
+    profiles: ["activepieces"]
+    image: postgres:16.6-alpine
+    environment:
+      POSTGRES_DB: activepieces
+      POSTGRES_USER: activepieces
+      POSTGRES_PASSWORD: activepieces
+    volumes:
+      - petrus-activepieces-db:/var/lib/postgresql/data
+    networks: [petrus-workflows]
+
+  activepieces-redis:
+    profiles: ["activepieces"]
+    image: redis:7-alpine
+    networks: [petrus-workflows]
+
+  # ── Node-RED (OT / event flows) ───────────────────────────────────
+  nodered:
+    profiles: ["nodered"]
+    image: nodered/node-red:4.0.5
+    ports:
+      - "1880:1880"
+    volumes:
+      - petrus-nodered-data:/data
+      - ./deployment/workflows/node-red/settings.js:/data/settings.js:ro
+    networks: [petrus-workflows]
+
+  # ── Langflow (optional agentic lab — not production approvals) ──
+  langflow:
+    profiles: ["langflow"]
+    image: langflowai/langflow:1.1.1
+    ports:
+      - "7860:7860"
+    environment:
+      LANGFLOW_DATABASE_URL: sqlite:////var/lib/langflow/langflow.db
+    volumes:
+      - petrus-langflow-data:/var/lib/langflow
+    networks: [petrus-workflows]
+
+networks:
+  petrus-workflows:
+    driver: bridge
+
+volumes:
+  petrus-temporal-db:
+  petrus-flowable-db:
+  petrus-activepieces-db:
+  petrus-nodered-data:
+  petrus-langflow-data:
