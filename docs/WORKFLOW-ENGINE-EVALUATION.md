@@ -1,150 +1,182 @@
-# PETRUS Workflow Engine Evaluation
+# PETRUS Workflow Engine Evaluation (Revised)
 
-**Status:** Decision design  
+**Status:** Decision design — revised after n8n licence exclusion  
 **Version:** 0.1.1  
-**Context:** Configurable complaints, leave, procurement, maintenance, laboratory approvals, document approvals, and operational exceptions.
+**Constraint:** Must be copyable / modifiable / redistributable inside commercial, customer-installed PETRUS. Prefer MIT or Apache 2.0. No Sustainable Use / fair-code / AGPL copyleft for core runtime if we ship it inside the product.
 
 ---
 
-## 1. Requirements from the master directive
+## 1. Why n8n is out
 
-- Configurable approval routes and escalations per company.
-- Workflow versioning: in-flight cases keep the version under which they were created.
-- Unique reference numbers, status, comments, attachments, assignment, history, closure.
-- Long-running processes (days/weeks), retries, human tasks.
-- No LLM-generated production workflow code.
-- Runs inside customer-controlled infrastructure (online or offline).
-- Aligns with modular monolith first; extract only when needed.
+n8n uses the **Sustainable Use License** (fair-code, not OSI open source). It restricts commercial redistribution and competing hosted use. That conflicts with shipping PETRUS as downloadable enterprise software owned by HighValue and operated by oil companies.
+
+Do **not** vendor, fork, or embed n8n.
 
 ---
 
-## 2. Candidates
+## 2. What PETRUS actually needs (two layers)
 
-| Engine | Type | Licence (verify at adopt time) | Strengths | Risks for PETRUS |
-|--------|------|--------------------------------|-----------|------------------|
-| **Temporal** | Durable execution / workflow-as-code | MIT | Excellent retries, timers, versioning patterns, polyglot, strong observability | Operational complexity (server + workers); workflows are code, not pure BPMN |
-| **Flowable** | BPMN 2.0 engine | Apache 2.0 (engine) | Visual BPMN, forms, human tasks, mature process model | Java stack vs Node/TS primary; embedding/ops model must be clear |
-| **n8n** | Low-code automation | Sustainable Use License (restrictive for redistribution) | Fast integration prototypes | Licence not suitable for embedding in commercial product without careful legal review |
-| **Custom lightweight** | State machine in Postgres | N/A | Minimal deps, full control | Re-implementing durability, timers, versioning is costly long-term |
+| Layer | Job | Users |
+|-------|-----|--------|
+| **A. Business process / approvals** | Complaints, leave, procurement, lab approval, maintenance — long-running human tasks, versioning, audit | Employees + management |
+| **B. Integration / automation** | Connect SCADA gateways, ERP, email, webhooks, optional AI steps — event and connector oriented | Admins / integrators |
 
-**Excluded for now:** Camunda commercial editions (cost/complexity), Airflow (batch-oriented, not human approvals).
+These should not be forced into one product. One engine for durable approvals; a separate optional visual automation stack for integrations.
 
 ---
 
-## 3. Recommendation
+## 3. Best repos you can copy, modify, and reconfigure
 
-### Primary: **Temporal** for durable business workflows
+### Tier 1 — recommended for PETRUS
 
-**Why**
+| Project | Repo | Licence | Role in PETRUS | Stack |
+|---------|------|---------|----------------|-------|
+| **Temporal** | github.com/temporalio/temporal + TS SDK | **MIT** | **Primary durable approval engine** | Go server + TypeScript workers |
+| **Flowable Engine** | github.com/flowable/flowable-engine | **Apache 2.0** | **Optional BPMN 2.0 engine** (visual standard processes) | Java; REST API from Node |
+| **Activepieces (CE only)** | github.com/activepieces/activepieces | **MIT core** (packages/ee/ is commercial — **exclude**) | **Optional visual integration builder** (n8n-like) | TypeScript |
+| **Node-RED** | github.com/node-red/node-red | **Apache 2.0** | Optional OT/event flow prototyping (already on master list) | Node.js |
 
-1. **Durability** — Approvals that wait days survive process restarts without custom cron/job tables.
-2. **Versioning** — Workflow versioning and patching models match “in-flight cases keep their definition”.
-3. **Language fit** — Official TypeScript SDK matches PETRUS stack (Node/TS).
-4. **Licence** — MIT is compatible with commercial redistribution of a self-hosted product.
-5. **Observability** — Clear history events map well to PETRUS audit requirements.
-6. **Master directive** already lists Temporal under open-source evaluation.
+### Tier 2 — useful but secondary
 
-### Secondary / complementary: **BPMN design layer later**
+| Project | Licence | Notes |
+|---------|---------|--------|
+| **bpmn-js** (bpmn.io) | MIT | **Diagram editor only** — not an execution engine. Pair with Flowable or a custom runner |
+| **@bpmnkit/core** | MIT | TypeScript BPMN parse/build/layout — good for PETRUS-native modeller UI |
+| **Langflow** | MIT | Agentic / LLM workflow canvas — optional lab for AI features, not core approvals |
+| **Flowise** | Apache 2.0 (ee separate) | Similar to Langflow; keep out of core runtime unless needed |
+| **Kestra** | Apache 2.0 | YAML orchestration; stronger for data jobs than human approvals |
+| **Huginn** | MIT | Agent-style watchers; niche |
 
-If customers demand visual process designers, introduce Flowable (or Camunda self-managed) as an optional modelling front-end that **exports** definitions executed by Temporal activities, **or** run Flowable as a separate optional module. Do not dual-run two engines for the same case types in v1.
+### Do not embed (licence or product mismatch)
 
-### Do not embed n8n
-
-Use n8n only as an external integration reference or optional customer-side tool, not as a PETRUS dependency, until licence terms are confirmed acceptable for redistribution.
+| Project | Why |
+|---------|-----|
+| **n8n** | Sustainable Use License |
+| **Automatisch** | AGPL-3.0 |
+| **Windmill** | AGPL + mixed; redistribution of full product is awkward |
+| **Camunda 8** | Production self-managed needs commercial licence |
+| **Camunda 7 CE** | End of life (Oct 2025) |
 
 ---
 
-## 4. Architecture sketch (Temporal)
+## 4. Recommended architecture for PETRUS
 
 ```text
-PETRUS control plane (Next.js + API)
-        │
-        │ startWorkflow / signal / query
-        ▼
-Temporal client (TypeScript)
-        │
-        ▼
-Temporal Server (customer-hosted; Compose/K8s)
-        │
-        ▼
-PETRUS worker(s)
-  ├── activities: notify, update case row, write audit, call integrations
-  └── workflows: complaint, leave, purchase_req, maintenance, lab_approval, ...
-        │
-        ▼
-PostgreSQL (case records + audit)  ← system of record for business data
+                    +-------------------------------------+
+                    |  PETRUS Control Plane (Next.js/TS)  |
+                    |  cases API · inbox · audit · RBAC   |
+                    +------------------+------------------+
+                                       |
+              +------------------------+------------------------+
+              v                        v                        v
+     +----------------+      +-----------------+      +------------------+
+     | Temporal       |      | Flowable (opt)  |      | Activepieces CE  |
+     | MIT            |      | Apache 2.0      |      | MIT core only    |
+     | Durable code   |      | BPMN 2.0 REST   |      | Visual connectors|
+     | workflows      |      | human tasks     |      | integrations     |
+     | TypeScript     |      | Java service    |      | TypeScript       |
+     +----------------+      +-----------------+      +------------------+
+              |                        |                        |
+              +------------------------+------------------------+
+                                       |
+                          Customer PostgreSQL
+                     (system of record for cases)
 ```
 
-**Rules**
+### Decision summary
 
-- Temporal stores execution state; PETRUS Postgres remains the business system of record (case payload, documents, status for reporting).
-- Each company installation runs its own Temporal namespace or entirely separate Temporal cluster for strong isolation.
-- Workflow definitions are versioned application code shipped with PETRUS releases — not generated per customer by an LLM.
-
----
-
-## 5. Case model (shared, engine-agnostic)
-
-Every formal submission:
-
-| Field | Purpose |
-|-------|---------|
-| `reference_number` | Human-visible unique ID |
-| `company_id` | Isolation |
-| `type` / `classification` | Template key (complaint, leave, …) |
-| `workflow_version` | Definition version at start |
-| `status` | draft → submitted → in_review → approved/rejected → closed |
-| `priority` | Routing / SLA |
-| `originator_employee_id` | Who submitted |
-| `assignee_employee_id` | Current actor |
-| `payload` (jsonb) | Type-specific fields |
-| `history` / audit events | Immutable trail |
-
-Workflow versioning: changing a template creates a new version; open cases continue on the old workflow code path (Temporal workflow versioning / patched definitions).
+| Need | Choose | Copy/modify? |
+|------|--------|--------------|
+| Core complaints / leave / PO approvals | **Temporal** | Yes — own workflow code in @petrus/workflows |
+| Visual BPMN that process owners recognise | **Flowable OSS** + **bpmn-js** modeller | Yes — engine via REST; modeller UI we control |
+| n8n-style visual integrations without n8n licence | **Activepieces Community (MIT paths only)** | Yes — fork CE, strip packages/ee/, ship as optional module |
+| OT / MQTT / event wiring prototypes | **Node-RED** | Yes — optional sidecar, not core |
+| Agentic LLM experiments | **Langflow** (optional, offline) | Optional lab only |
 
 ---
 
-## 6. Implementation phases
+## 5. Visual BPMN — yes, it can work
+
+Flowable open source is **Apache 2.0**, embeddable or runnable as a REST service, with BPMN 2.0 + CMMN + DMN engines. There is **no full commercial modeller in the OSS package**; the vendor Design app is commercial.
+
+**Practical PETRUS approach:**
+
+1. Run **Flowable engines** as a Docker service (Java) with REST API.
+2. Build PETRUS UI with **bpmn-js** (MIT) or **@bpmnkit/core** so customers draw BPMN inside PETRUS branding.
+3. Deploy BPMN XML to Flowable via REST; map task completion back to PETRUS cases + audit.
+4. Keep **Temporal** for code-defined, highly reliable long-running paths (or use Temporal alone in v1 and add Flowable when visual BPMN is sold as a module).
+
+Camunda 8 is **not** free for production self-host; do not plan on it for customer offline installs.
+
+---
+
+## 6. Activepieces as the n8n replacement
+
+Closest legitimate swap:
+
+- Repo: activepieces/activepieces
+- **MIT** for everything outside packages/ee/ and related ee server paths
+- TypeScript pieces (fits PETRUS)
+- Visual builder, human-in-the-loop steps, self-host Docker
+- Strong connector/MCP ecosystem
+
+**Rules if we adopt it:**
+
+1. Ship **Community Edition only**.
+2. Never include or depend on packages/ee/ in the PETRUS offline bundle.
+3. Maintain a third-party register + SBOM; keep Activepieces attribution.
+4. Prefer **optional module** (integration plane), not the core approval system of record.
+5. Re-read their LICENSE on every upgrade before release.
+
+Do **not** treat Activepieces agents/SSO/audit enterprise features as free — those sit behind commercial boundaries in current docs.
+
+---
+
+## 7. Agentic libraries (optional, not core)
+
+| Library | Licence | Use |
+|---------|---------|-----|
+| Langflow | MIT | Visual LLM agent graphs; R&D / optional AI module |
+| Flowise | Apache 2.0 (+ ee) | Similar; verify ee paths |
+| Temporal + LLM activities | MIT | Production-safe: agents as Temporal activities with human approval gates |
+
+For oil & gas operational approvals, **agentic automation must stay behind human approval and audit**. Do not let an LLM silently close a safety or compliance case.
+
+---
+
+## 8. Revised implementation phases
 
 | Phase | Work |
 |-------|------|
-| W0 | Case tables migration + reference number generator + API skeleton |
-| W1 | Temporal Compose service + worker package `@petrus/workflows` |
-| W2 | First template: **employee complaint** (matches master directive diagram) |
-| W3 | Leave request + purchase requisition templates |
-| W4 | UI: submit case, inbox, approve/reject, history |
-| W5 | Escalation timers + SLA signals |
-| W6 | Optional Flowable modeller export (post-v1.0 if demanded) |
+| **W0** | cases / case_events tables + reference numbers + REST API (engine-agnostic) |
+| **W1** | Temporal in Compose (dev profile) + @petrus/workflows worker + complaint workflow |
+| **W2** | Leave + purchase requisition workflows; inbox UI |
+| **W3** | Optional: Flowable service + bpmn-js modeller for customer-designed BPMN |
+| **W4** | Optional: Activepieces CE as integration module (connectors only, MIT tree) |
+| **W5** | Node-RED profile for OT prototyping (already listed in master directive) |
 
 ---
 
-## 7. Operational considerations
+## 9. Final recommendation (actionable)
 
-- **Offline / air-gapped:** Bundle Temporal server image in the offline installer; no SaaS Temporal Cloud dependency.
-- **Sizing:** Small operators — single Temporal + worker next to control plane. Large — dedicated Temporal cluster, multiple workers.
-- **Security:** Temporal mTLS between client/worker/server; no exposure of Temporal UI to the public internet without auth.
-- **Backup:** Temporal persistence + PETRUS Postgres both in backup runbooks.
+1. **Do not use n8n.**
+2. **Primary engine: Temporal** — best fit for durable, versioned, TypeScript, MIT, customer self-host.
+3. **Visual BPMN: Flowable OSS + bpmn-js** when customers need standards-based diagrams — not required for first milestone.
+4. **n8n-like visual automation: Activepieces CE (MIT only)** as optional integration plane — strip enterprise dirs.
+5. **Agentic:** Temporal activities + optional Langflow lab; never unsupervised on HSE/compliance closures.
 
----
-
-## 8. Decision summary
-
-| Question | Answer |
-|----------|--------|
-| Default engine for PETRUS v1 | **Temporal** |
-| BPMN visual designer in v1 | No (document as future optional) |
-| n8n embedded | No |
-| Custom-only state machine | Rejected as primary long-term solution |
-| Licence posture | Prefer MIT / Apache 2.0; re-check before each release |
+Legal note: re-verify each project's LICENSE and ee/ boundaries at the version you pin. This document is engineering guidance, not legal advice.
 
 ---
 
-## 9. Next engineering action
+## 10. Repos to bookmark
 
-When ready to implement W0–W2:
-
-1. Add `cases` / `case_events` tables (migration 0003).
-2. Add `packages/workflows` with Temporal worker and one complaint workflow.
-3. Extend `docker-compose.yml` with Temporal (dev profile) documented as optional for small installs that only need synchronous approvals first.
-
-Until then, the Company Generator and attendance workflows remain synchronous API + audit only.
+```text
+https://github.com/temporalio/temporal
+https://github.com/temporalio/sdk-typescript
+https://github.com/flowable/flowable-engine
+https://github.com/bpmn-io/bpmn-js
+https://github.com/activepieces/activepieces   # MIT core only
+https://github.com/node-red/node-red
+https://github.com/langflow-ai/langflow        # optional agentic
+```

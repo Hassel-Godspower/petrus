@@ -115,3 +115,19 @@ No existing tables, APIs or documented contracts were removed. All changes prese
 2. Migration 0003: cases / case_events for workflow foundation
 3. OIDC Phase A–B (config + callback routes) when identity work is prioritised
 4. Temporal worker package when workflow implementation starts
+
+## Session 4 — Workflow engine integration scaffold (2026-12-30)
+
+### Completed
+- Migration 0003: cases, case_events, workflow_definitions
+- @petrus/workflows package: Temporal worker, complaint workflow, activities, client
+- POST/GET /api/cases (starts complaint workflow when Temporal available)
+- docker-compose.workflows.yml profiles: temporal, flowable, activepieces, nodered, langflow
+- Deployment configs + READMEs for each optional engine
+- THIRD-PARTY-WORKFLOWS.md register
+- .env.example workflow variables
+
+### Policy
+- Upstream engines consumed as images/deps — not full source trees vendored
+- Activepieces CE only (MIT); ee/ excluded
+- Temporal is primary durable approval path
