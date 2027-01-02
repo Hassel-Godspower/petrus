@@ -2,10 +2,9 @@
 
 import { useState } from "react";
 import {
-  Activity, ArrowRight, BarChart3, Bell, Building2, CheckCircle2, Database,
-  ChevronRight, ClipboardCheck, Clock3, Factory, FileCheck2, Gauge,
-  HardHat, LayoutDashboard, LockKeyhole, Menu, ShieldCheck, Users,
-  Workflow, X
+  Activity, ArrowRight, Building2, CheckCircle2, Database,
+  ClipboardCheck, Factory, FileCheck2, Gauge, HardHat, LayoutDashboard,
+  LockKeyhole, ShieldCheck, Users, Workflow, X
 } from "lucide-react";
 
 type View = "overview" | "workforce" | "compliance" | "facilities";
@@ -35,9 +34,7 @@ function Logo(){return <div style={{display:"flex",alignItems:"center",gap:11}}>
 
 export default function ExperienceCentre(){
   const [view,setView]=useState<View>("overview");
-  const [menuOpen,setMenuOpen]=useState(false);
   const [tourOpen,setTourOpen]=useState(false);
-  const [notice,setNotice]=useState("");
   const nav:[View,string,typeof LayoutDashboard][]=[
     ["overview","Executive overview",LayoutDashboard],
     ["workforce","Workforce",Users],
@@ -55,7 +52,7 @@ export default function ExperienceCentre(){
     </div>
 
     <section className="grid-bg" style={{padding:"78px 0 60px",borderBottom:"1px solid #20334a",background:"radial-gradient(ellipse at 80% 0%,rgba(34,87,124,.32),transparent 45%)"}}>
-      <div className="shell" style={{display:"grid",gridTemplateColumns:"minmax(0,1.05fr) minmax(300px,.95fr)",gap:42,alignItems:"center"}}>
+      <div className="shell hero-grid" style={{display:"grid",gridTemplateColumns:"minmax(0,1.05fr) minmax(300px,.95fr)",gap:42,alignItems:"center"}}>
         <div>
           <div className="eyebrow" style={{marginBottom:18}}>Institutional intelligence. Operational control.</div>
           <h1 style={{fontSize:"clamp(42px,6vw,68px)",lineHeight:1.02,letterSpacing:-2.7,margin:"0 0 22px",maxWidth:720}}>One operating system for your <span style={{color:"#e3b85f"}}>entire enterprise.</span></h1>
@@ -91,8 +88,8 @@ export default function ExperienceCentre(){
           <button className="btn-ghost" onClick={()=>setTourOpen(true)}> <Menu size={15}/> Guided tour</button>
         </div>
         <div className="panel" style={{overflow:"hidden"}}>
-          <div style={{display:"flex",minHeight:620}}>
-            <aside style={{width:230,flexShrink:0,background:"#091725",borderRight:"1px solid #26394f",padding:18,display:"flex",flexDirection:"column"}}>
+          <div className="demo-layout" style={{display:"flex",minHeight:620}}>
+            <aside className="demo-sidebar" style={{width:230,flexShrink:0,background:"#091725",borderRight:"1px solid #26394f",padding:18,display:"flex",flexDirection:"column"}}>
               <div style={{fontSize:10,color:"#8fa2b6",letterSpacing:1.5,margin:"4px 0 18px"}}>DEMO ORGANISATION</div>
               <div style={{fontWeight:750,fontSize:14,marginBottom:5}}>Asterion Energy Group</div><div className="muted" style={{fontSize:10,marginBottom:28}}>Multi-facility operator · Sample</div>
               <div className="demo-nav" style={{display:"grid",gap:5}}>

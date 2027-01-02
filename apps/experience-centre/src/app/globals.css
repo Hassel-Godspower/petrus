@@ -18,3 +18,14 @@ button{font:inherit}
 .demo-nav button{padding:9px 12px;border-radius:8px;color:#aebdd0;border:1px solid transparent;background:transparent;cursor:pointer}
 .demo-nav button[aria-pressed=true]{color:#f4d38f;background:#24374b;border-color:#50627a}
 @media(max-width:700px){.shell{width:min(100% - 28px,1180px)}.metric{font-size:24px}}
+
+@media(max-width:760px){
+  .hero-grid{grid-template-columns:1fr!important;gap:28px!important}
+  .demo-layout{display:block!important;min-height:0!important}
+  .demo-sidebar{width:100%!important;border-right:0!important;border-bottom:1px solid #26394f!important}
+  .demo-sidebar .demo-nav{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  .demo-sidebar [style*="margin-top:auto"]{margin-top:18px!important}
+}
+@media(max-width:480px){
+  .demo-sidebar .demo-nav{grid-template-columns:1fr!important}
+}
