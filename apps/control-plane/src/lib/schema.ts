@@ -185,6 +185,7 @@ export const users = pgTable(
     email: text("email"),
     passwordHash: text("password_hash"), // null when using external IdP only
     externalSubject: text("external_subject"), // OIDC sub claim
+    externalIssuer: text("external_issuer"), // OIDC iss claim
     mfaEnabled: boolean("mfa_enabled").notNull().default(false),
     status: text("status").notNull().default("active"),
     lastLoginAt: timestamp("last_login_at", { withTimezone: true }),
