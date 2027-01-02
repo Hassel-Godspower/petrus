@@ -12,7 +12,7 @@ function withEnvironment(values: Record<string,string>, run: () => void) {
     for (const name of names) {
       const value = before[name];
       if (value === undefined) delete process.env[name];
-      else process.env[name] = value;
+      else Reflect.set(process.env, name, value);
     }
   }
 }
