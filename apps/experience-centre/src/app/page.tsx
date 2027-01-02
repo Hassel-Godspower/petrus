@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import {
-  Activity, ArrowRight, BarChart3, Bell, Building2, CheckCircle2,
+  Activity, ArrowRight, BarChart3, Bell, Building2, CheckCircle2, Database,
   ChevronRight, ClipboardCheck, Clock3, Factory, FileCheck2, Gauge,
   HardHat, LayoutDashboard, LockKeyhole, Menu, ShieldCheck, Users,
   Workflow, X
