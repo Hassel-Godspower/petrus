@@ -214,3 +214,21 @@ No existing tables, APIs or documented contracts were removed. All changes prese
 - The wizard does not install Docker, configure the host, provision TLS, create DNS/tunnels, or configure OIDC/MFA.
 - The first-administrator bootstrap remains a separate documented portal step after CREATE APPLICATION.
 - Full browser E2E and disposable PostgreSQL transaction tests remain required before production release.
+
+
+## Session 11 — Workflow Studio thin vertical (Phase E) (2027-01-02)
+
+### Shipped
+- Added migration 0007 to extend the existing company-scoped workflow definition table with descriptions, creator attribution, publication timestamps, lifecycle statuses, and an explicit company/key/version uniqueness index.
+- Added a versioned Zod definition contract for manual/event/schedule triggers, task/approval/evidence/notification steps, role/department assignment, SOP key/version references, evidence requirements, transitions, and KPI event hooks.
+- Added company-scoped workflow definition list/create APIs and draft save/publish/archive lifecycle API.
+- Added portal-session authorization for company administrators and users with workflow:manage; setup-token access remains available for controlled installation administration.
+- Added audit events for workflow definition creation, saving, publishing, and archiving.
+- Added a basic Workflow Studio page for selecting an institution, creating JSON-backed drafts, viewing versions, and publishing drafts.
+- Documented lifecycle, isolation, SOP/KPI compatibility, and acceptance checks in docs/WORKFLOW-DEFINITIONS.md.
+
+### Acceptance boundary
+- Publishing a definition does not start a Temporal workflow. Arbitrary JSON-to-Temporal mapping, schedule/event dispatch, and runtime execution adapters are not implemented.
+- SOP document management, employee task instances, supervisor verification records, evidence storage, and KPI calculation remain future workforce implementation work.
+- No live PostgreSQL migration, browser E2E, cross-company penetration test, or Temporal integration test was run in this phase.
+- Published and archived definition versions are immutable through these APIs; a new version must be created for changes.
