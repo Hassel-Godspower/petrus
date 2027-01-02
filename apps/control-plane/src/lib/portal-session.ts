@@ -8,28 +8,16 @@ export const PORTAL_SESSION_COOKIE = "petrus_portal_session";
 const installationId = process.env.PETRUS_INSTALLATION_ID || "local-installation";
 
 export type PortalSessionContext = {
-  sessionId: string;
-  companyId: string;
-  companyName: string;
-  companySlug: string;
-  employeeId: string;
-  employeeNumber: string;
-  fullName: string;
-  roleCode: string;
-  permissions: string[];
-  deviceId: string | null;
-  expiresAt: Date;
+  sessionId: string; companyId: string; companyName: string; companySlug: string;
+  employeeId: string; employeeNumber: string; fullName: string; roleCode: string;
+  permissions: string[]; deviceId: string | null; expiresAt: Date;
 };
 
 type SessionScope = { slug?: string; companyId?: string };
 
-export async function resolvePortalSession(
-  req: NextRequest,
-  scope: SessionScope = {}
-): Promise<PortalSessionContext | null> {
+export async function resolvePortalSession(req: NextRequest, scope: SessionScope = {}): Promise<PortalSessionContext | null> {
   const token = req.cookies.get(PORTAL_SESSION_COOKIE)?.value;
   if (!token) return null;
-
   const result = await db.execute(sql`
     SELECT ps.id AS session_id, ps.company_id, c.name AS company_name,
       c.slug AS company_slug, ps.employee_id, e.employee_number,
@@ -40,15 +28,19 @@ export async function resolvePortalSession(
     FROM portal_sessions ps
     JOIN companies c ON c.id = ps.company_id
     JOIN employees e ON e.id = ps.employee_id AND e.company_id = ps.company_id
-    JOIN employee_credentials ec
+    LEFT JOIN employee_credentials ec
       ON ec.employee_id = ps.employee_id AND ec.company_id = ps.company_id
       AND ec.disabled_at IS NULL
+    LEFT JOIN users u
+      ON u.employee_id = ps.employee_id AND u.company_id = ps.company_id AND u.status = 'active'
+      AND u.external_issuer IS NOT NULL AND u.external_subject IS NOT NULL
     LEFT JOIN company_roles r ON r.id = e.role_id AND r.company_id = e.company_id
     LEFT JOIN devices d ON d.id = ps.device_id AND d.company_id = ps.company_id
     WHERE ps.token_hash = ${hashToken(token)}
       AND ps.revoked_at IS NULL
       AND ps.expires_at IS NOT NULL AND ps.expires_at > now()
       AND e.status = 'active'
+      AND (ec.id IS NOT NULL OR u.id IS NOT NULL)
       AND c.portal_enabled = true
       AND c.installation_id = ${installationId}
       AND (ps.device_id IS NULL OR (d.id IS NOT NULL AND d.revoked_at IS NULL))
@@ -59,24 +51,14 @@ export async function resolvePortalSession(
   const rows = (result as any).rows ?? result;
   const row = Array.isArray(rows) ? rows[0] : null;
   if (!row) return null;
-
   const rawPermissions = row.permissions;
   const permissions = Array.isArray(rawPermissions)
-    ? rawPermissions.filter((item: unknown): item is string => typeof item === "string")
-    : [];
-
+    ? rawPermissions.filter((item: unknown): item is string => typeof item === "string") : [];
   return {
-    sessionId: row.session_id,
-    companyId: row.company_id,
-    companyName: row.company_name,
-    companySlug: row.company_slug,
-    employeeId: row.employee_id,
-    employeeNumber: row.employee_number,
-    fullName: row.full_name,
-    roleCode: row.role_code,
-    permissions,
-    deviceId: row.device_id ?? null,
-    expiresAt: new Date(row.expires_at),
+    sessionId: row.session_id, companyId: row.company_id, companyName: row.company_name,
+    companySlug: row.company_slug, employeeId: row.employee_id, employeeNumber: row.employee_number,
+    fullName: row.full_name, roleCode: row.role_code, permissions,
+    deviceId: row.device_id ?? null, expiresAt: new Date(row.expires_at)
   };
 }
 
@@ -84,42 +66,19 @@ function hasPermission(granted: string[], required: string): boolean {
   if (granted.includes("*") || granted.includes(required)) return true;
   const [area] = required.split(":");
   if (granted.includes(`${area}:*`)) return true;
-  if (required === "workforce:manage" || required === "attendance:manage") {
-    return granted.includes("workforce:admin");
-  }
-  if (required === "workforce:read") {
-    return granted.some((p) => ["workforce:manage", "workforce:admin"].includes(p));
-  }
-  if (required === "attendance:read") {
-    return granted.includes("attendance:manage") || granted.includes("workforce:admin");
-  }
+  if (required === "workforce:manage" || required === "attendance:manage") return granted.includes("workforce:admin");
+  if (required === "workforce:read") return granted.some((p) => ["workforce:manage", "workforce:admin"].includes(p));
+  if (required === "attendance:read") return granted.includes("attendance:manage") || granted.includes("workforce:admin");
   return false;
 }
 
-/**
- * Development API-token access remains available for local development and
- * controlled setup. Otherwise, require a valid same-installation portal session
- * with the requested company-scoped permission.
- */
-export async function requireCompanyWorkforceAccess(
-  req: NextRequest,
-  companyId: string,
-  permission: string
-): Promise<NextResponse | null> {
+export async function requireCompanyWorkforceAccess(req: NextRequest, companyId: string, permission: string): Promise<NextResponse | null> {
   const devDenied = requireDevAuth(req);
   if (!devDenied) return null;
-
   let session: PortalSessionContext | null = null;
-  try {
-    session = await resolvePortalSession(req, { companyId });
-  } catch {
-    return NextResponse.json({ error: "Authentication service unavailable" }, { status: 503 });
-  }
-  if (!session) {
-    return NextResponse.json({ error: "Authentication required" }, { status: 401 });
-  }
-  if (!hasPermission(session.permissions, permission)) {
-    return NextResponse.json({ error: "You do not have permission to perform this action" }, { status: 403 });
-  }
+  try { session = await resolvePortalSession(req, { companyId }); }
+  catch { return NextResponse.json({ error: "Authentication service unavailable" }, { status: 503 }); }
+  if (!session) return NextResponse.json({ error: "Authentication required" }, { status: 401 });
+  if (!hasPermission(session.permissions, permission)) return NextResponse.json({ error: "You do not have permission to perform this action" }, { status: 403 });
   return null;
 }

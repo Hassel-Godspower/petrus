@@ -1,68 +1,56 @@
 # PETRUS Identity & OIDC / Keycloak
 
-Status: phased implementation. Phase F delivers configuration and identity mapping only.
+Status: Phase G delivers a feature-flagged OIDC Authorization Code + PKCE employee sign-in path.
 Product rule: identity is customer-operated. HighValue does not host customer IdPs or hold production credentials.
 
-## Goals
-- Support customer-operated OIDC 1.0 providers (Keycloak preferred for self-hosted and air-gapped customers).
-- Map IdP subjects to PETRUS users and optional employees.
-- Enforce company-scoped PETRUS role permissions on protected routes.
-- Keep MFA, password policy, account lifecycle and IdP session policy under customer control.
-- Preserve offline-capable local bootstrap until OIDC login is fully implemented and explicitly activated.
-
-## Phase F implementation boundary
-- PETRUS_OIDC_ENABLED defaults to false.
-- Strict configuration checks cover issuer, client ID, confidential client secret, redirect URI and scopes.
-- Production issuer and redirect URI must use HTTPS. HTTP localhost is allowed only outside production.
-- GET /api/auth/oidc/status reports non-secret readiness.
-- users.external_issuer plus users.external_subject form the external identity mapping.
-
-OIDC is NOT an active login method in this phase. The readiness endpoint always reports authenticationActive=false. Existing local employee login, portal sessions and setup authentication are unchanged. Do not advertise SSO as enabled until authorization-code flow, token validation, account linking and route authorization are complete.
-
-## Recommended deployment
-Customer network/private cloud contains the customer-operated Keycloak (or other OIDC IdP) and PETRUS control plane. Future flow uses Authorization Code + PKCE, discovery/JWKS validation, issuer/subject mapping, and the existing hardened HttpOnly PETRUS session model. No HighValue-hosted identity service is required.
+## Implemented in Phase G
+- Customer-operated OIDC discovery using the maintained `openid-client` library.
+- Authorization Code flow with PKCE S256, random state and nonce.
+- Five-minute, one-time server-side authorization transactions. The state value is stored only as a SHA-256 hash; PKCE verifier and nonce stay in the customer database.
+- OIDC library validates the authorization response and ID token against provider metadata/JWKS, including issuer, audience, expiry, state, nonce and PKCE.
+- Only pre-provisioned users mapped by `company_id + external_issuer + external_subject` can sign in.
+- No automatic account linking by email and no role/permission mapping from IdP claims.
+- Successful authentication creates the existing hashed, HttpOnly PETRUS portal session and device record.
+- Local employee credential login remains available for customer-approved break-glass use.
+- OIDC is enabled only when `PETRUS_OIDC_ENABLED=true` and all validated settings are present.
 
 ## Environment
+```env
 PETRUS_OIDC_ENABLED=false
-PETRUS_OIDC_ISSUER=https://keycloak.customer.local/realms/petrus
+PETRUS_OIDC_ISSUER=https://keycloak.customer.example/realms/petrus
 PETRUS_OIDC_CLIENT_ID=petrus-control-plane
 PETRUS_OIDC_CLIENT_SECRET=customer-secret-store
-PETRUS_OIDC_REDIRECT_URI=https://petrus.customer.local/api/auth/callback
+PETRUS_OIDC_REDIRECT_URI=https://petrus.customer.example/api/auth/oidc/callback
 PETRUS_OIDC_SCOPES=openid profile email
+```
+Register the exact redirect URI with the customer IdP. Never commit real secrets. The configured issuer and redirect URI must use HTTPS in production.
 
-Setting the flag to true enables configuration validation only. Never commit real secrets.
+## Provisioning identities
+An administrator must create the PETRUS user and associate it with an active employee in the correct company, then set the exact issuer and subject from a trusted IdP provisioning process. The system does not link based on email. Example SQL is intentionally not provided as a substitute for a controlled admin workflow; a dedicated audited identity-provisioning UI/API remains outstanding.
 
-## Identity mapping contract
-The identity tuple is company_id + external_issuer + external_subject (OIDC sub). Subject is only unique within an issuer. The database prevents duplicate mapping of the same issuer/subject within one company while allowing multiple customer IdPs. Existing local users and portal credentials are unchanged by migration 0008.
+## Routes
+- `GET /api/auth/oidc/status`: non-secret configuration readiness.
+- `GET /api/auth/oidc/start/:companySlug`: begins authorization.
+- `GET /api/auth/oidc/callback`: consumes one-time transaction and creates PETRUS session.
 
-## Security gates before activation
-- Authorization Code + PKCE, state and nonce validation.
-- Validate signature against customer issuer JWKS; exact issuer, audience, expiry, nonce and authorized-party claims.
-- Never trust request-supplied issuer URLs; use customer configuration.
-- Protect callback against login CSRF and replay with one-time state/nonce and short TTL.
-- Keep tokens and client secret server-side; never expose secrets to browsers.
-- Link accounts only through an explicit verified policy; never silently link by email alone.
-- Map identities to approved company users and PETRUS roles; IdP claims must not grant arbitrary permissions.
-- Audit login success/failure, logout, account linking, role changes and permission denials.
-- Enforce privileged MFA in the customer IdP.
-- Retain customer-local break-glass access until outage and offline tests pass.
-- Every API route must enforce authorization; UI hiding is not a security boundary.
-
-## Future sequence
-1. Configuration and issuer-aware database mapping (this phase).
-2. Discovery/JWKS validation and cryptographic tests.
-3. Authorization Code + PKCE login, callback, state/nonce and logout.
-4. Explicit user provisioning/linking and company role mapping.
-5. Route authorization inventory and migration from setup token.
-6. Customer Keycloak templates and offline acceptance.
-7. Restricted kiosk device identity as a separate flow.
+## Security boundaries and remaining acceptance gates
+- OIDC only authenticates a pre-existing company user; PETRUS roles and permissions remain in customer database.
+- IdP tokens are not stored in PETRUS sessions or returned to browsers.
+- A customer-local break-glass login remains available if the IdP is down or the installation is offline.
+- Configure provider-side redirect URI allowlists, MFA and account lifecycle policies.
+- Add an administrator-controlled identity-linking/provisioning workflow before broad production rollout.
+- Add automated integration tests against a disposable Keycloak instance for replay, wrong issuer/audience, expired token, nonce mismatch, unknown subject and cross-company isolation.
+- Add login throttling and explicit security-event monitoring.
+- No enterprise certification or production identity assurance is claimed by this implementation.
 
 ## Operator checks
-1. Apply migration 0008.
-2. Keep OIDC disabled; status should report disabled and authentication inactive.
-3. Enable without credentials; status should report missing variable names only.
-4. Supply test values; status should report configured while authenticationActive remains false.
-5. Confirm response never contains clientSecret.
-6. Confirm existing local employee login and portal logout remain functional.
+1. Apply migrations through 0009.
+2. Keep OIDC disabled; status reports authentication inactive and local sign-in remains.
+3. Configure a test customer IdP and exact callback URI; enable the feature flag.
+4. Pre-provision one test user with exact issuer/subject mapping and active employee association.
+5. Verify mapped user can sign in and receives a PETRUS session cookie.
+6. Verify an unmapped user is denied, and no email-based account linking occurs.
+7. Verify local break-glass sign-in still works when IdP is unavailable.
+8. Confirm response bodies, logs and browser storage do not contain client secret, ID token or access token.
 
-No live IdP, discovery, token exchange, MFA or SSO login is exercised in this phase.
+Phase G does not make the entire identity system enterprise-certified or complete. Full admin provisioning UX, automated hostile-case integration suite, MFA policy verification and broader route authorization review remain required.
