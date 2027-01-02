@@ -28,7 +28,14 @@ export async function GET(req: NextRequest) {
     if (denied) {
       const session = await resolvePortalSession(req);
       if (!session) return denied;
-      const [company] = await db.select().from(companies).where(and(
+      const [company] = await db.select({
+        id: companies.id,
+        name: companies.name,
+        slug: companies.slug,
+        brandPrimary: companies.brandPrimary,
+        brandAccent: companies.brandAccent,
+        logoUrl: companies.logoUrl,
+      }).from(companies).where(and(
         eq(companies.id, session.companyId),
         eq(companies.installationId, installationId)
       )).limit(1);

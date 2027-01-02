@@ -50,6 +50,12 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ slug: stri
       employeeId = ((found as any).rows ?? found)?.[0]?.id;
     }
     if (!employeeId) return NextResponse.json({ error: "Could not create employee record" }, { status: 500 });
+    await db.execute(sql`
+      UPDATE employees SET role_id = (
+        SELECT id FROM company_roles WHERE company_id = ${company.id} AND code = 'company_admin' LIMIT 1
+      ), updated_at = now()
+      WHERE id = ${employeeId} AND company_id = ${company.id} AND role_id IS NULL
+    `);
 
     await db.execute(sql`
       INSERT INTO employee_credentials (company_id, employee_id, username, password_hash, must_change_password)
