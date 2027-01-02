@@ -7,8 +7,8 @@ import { discoverOidcProvider, oidc } from "@/lib/oidc-client";
 
 export const dynamic = "force-dynamic";
 
-function portalRedirect(slug: string, result: "failed" | "success") {
-  return NextResponse.redirect(new URL(`/portal/${encodeURIComponent(slug)}?sso=${result}`, process.env.PETRUS_OIDC_REDIRECT_URI));
+function portalRedirect(slug: string, result: "failed" | "success", baseUrl: string) {
+  return NextResponse.redirect(new URL(`/portal/${encodeURIComponent(slug)}?sso=${result}`, baseUrl));
 }
 
 export async function GET(req: NextRequest) {
@@ -38,6 +38,13 @@ export async function GET(req: NextRequest) {
       throw new Error("OIDC identity claims are invalid");
     }
 
+    const companyResult = await db.execute(sql`
+      SELECT slug FROM companies WHERE id = ${transaction.company_id} LIMIT 1
+    `);
+    const companyRows = (companyResult as any).rows ?? companyResult;
+    const company = Array.isArray(companyRows) ? companyRows[0] : null;
+    if (!company?.slug) return NextResponse.json({ error: "Institution is unavailable" }, { status: 400 });
+
     // Explicit pre-provisioned identity mapping only. Email is never used to auto-link.
     const installationId = process.env.PETRUS_INSTALLATION_ID || "local-installation";
     const mappedResult = await db.execute(sql`
@@ -64,7 +71,7 @@ export async function GET(req: NextRequest) {
         VALUES (${transaction.company_id}, 'oidc:unmapped', 'portal.oidc_login_denied', 'user',
           ${JSON.stringify({ issuer, subjectHash: hashToken(subject) })}::jsonb)
       `);
-      return portalRedirect("access", "failed");
+      return portalRedirect(company.slug as string, "failed", settings.redirectUri!);
     }
 
     const token = newSessionToken();
