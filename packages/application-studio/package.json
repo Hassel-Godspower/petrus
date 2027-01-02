@@ -1,0 +1,11 @@
+{
+  "name": "@petrus/application-studio",
+  "version": "0.1.0",
+  "private": true,
+  "description": "PETRUS Application Studio — Puck-inspired visual workspace editor",
+  "main": "src/index.ts",
+  "scripts": { "typecheck": "tsc --noEmit" },
+  "peerDependencies": { "react": "^18 || ^19" },
+  "dependencies": {},
+  "devDependencies": { "typescript": "^5.7.2" }
+}

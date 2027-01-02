@@ -131,3 +131,19 @@ No existing tables, APIs or documented contracts were removed. All changes prese
 - Upstream engines consumed as images/deps — not full source trees vendored
 - Activepieces CE only (MIT); ee/ excluded
 - Temporal is primary durable approval path
+
+
+## Session 6 — Institutional application portal + local employee access (2027-01-02)
+
+### Implemented in this release
+- CREATE APPLICATION provisioning response with institution-specific staff portal URL and downloadable app configuration.
+- Customer-controlled access modes: local, optional gateway routing, and customer custom domain.
+- Institutional portal page with branded sign-in and app configuration link.
+- Local first-administrator bootstrap endpoint, password hashing helpers, employee login, session token hashing, and device registration foundation.
+- Database migrations 0004 (institutional application) and 0005 (portal credentials and devices).
+- Application Studio and Workflow Studio package scaffolds plus open-source engineering register.
+
+### Security and release caveats
+- Local portal authentication is an initial offline-capable foundation, not a complete production IAM system.
+- Production acceptance still requires customer-operated OIDC/MFA, secure cookie/session handling, session revocation endpoints, login throttling, password-change UX, and authorization checks on every protected API.
+- Validate the migration sequence and run the full typecheck/build and end-to-end provisioning/login tests before a production release.

@@ -1,0 +1,11 @@
+{
+  "name": "@petrus/workflow-studio",
+  "version": "0.1.0",
+  "private": true,
+  "description": "PETRUS Workflow Studio — React Flow visual designer; execution via @petrus/workflows (Temporal)",
+  "main": "src/index.ts",
+  "scripts": { "typecheck": "tsc --noEmit" },
+  "peerDependencies": { "react": "^18 || ^19" },
+  "dependencies": {},
+  "devDependencies": { "typescript": "^5.7.2" }
+}

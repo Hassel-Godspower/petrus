@@ -1,7 +1,79 @@
 "use client";
-import Link from "next/link";import {useState, type FormEvent} from "react";import {useRouter} from "next/navigation";
-const facilityTypes=["oil_field","offshore_platform","refinery","terminal","pipeline_network","gas_processing_plant","warehouse","corporate_office","other"];
-const catalogue=[{key:"enterprise_core",label:"Enterprise Core",ready:true},{key:"workforce",label:"Workforce & Attendance",ready:true},{key:"documents",label:"Documents & Evidence",ready:true},{key:"workflow",label:"Workflow & Approvals",ready:true},{key:"complaints",label:"Complaints & Cases",ready:false},{key:"upstream_operations",label:"Upstream Operations",ready:false},{key:"midstream_operations",label:"Midstream Operations",ready:false},{key:"downstream_operations",label:"Downstream Operations",ready:false},{key:"production",label:"Production & Wells",ready:false},{key:"pipeline_integrity",label:"Pipeline Integrity",ready:false},{key:"laboratory_quality",label:"Laboratory & Quality",ready:false},{key:"hse_compliance",label:"HSE & Compliance",ready:false},{key:"maintenance_assets",label:"Maintenance & Assets",ready:false},{key:"finance_procurement",label:"Finance & Procurement",ready:false}];
-export default function NewCompany(){const router=useRouter();const [name,setName]=useState("");const [legalName,setLegalName]=useState("");const [country,setCountry]=useState("Nigeria");const [timezone,setTimezone]=useState("Africa/Lagos");const [currency,setCurrency]=useState("NGN");const [model,setModel]=useState("integrated");const [primary,setPrimary]=useState("#123B66");const [accent,setAccent]=useState("#D69A32");const [facilities,setFacilities]=useState([{name:"Head Office",code:"HQ",type:"corporate_office",country:"Nigeria",region:""}]);const [departments,setDepartments]=useState([{name:"Administration",code:"ADMIN"},{name:"Operations",code:"OPS"},{name:"Human Resources",code:"HR"}]);const [modules,setModules]=useState(catalogue.filter(x=>x.ready).map(x=>x.key));const [busy,setBusy]=useState(false);const [error,setError]=useState("");const updateFacility=(i:number,k:string,v:string)=>setFacilities(a=>a.map((x,n)=>n===i?{...x,[k]:v}:x));const updateDept=(i:number,k:string,v:string)=>setDepartments(a=>a.map((x,n)=>n===i?{...x,[k]:v}:x));async function submit(e:FormEvent){e.preventDefault();setBusy(true);setError("");try{const r=await fetch("/api/companies",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name,legalName,country,timezone,currency,operatingModel:model,brandPrimary:primary,brandAccent:accent,facilities,departments,modules})});const d=await r.json();if(!r.ok)throw new Error(d.error||"Generation failed");router.push(`/companies/${d.company.id}`)}catch(e){setError((e as Error).message)}finally{setBusy(false)}}return <main style={{maxWidth:900,margin:"0 auto",padding:"34px 22px"}}><Link href="/companies" style={{color:"#9aabc0",textDecoration:"none",fontSize:13}}>← Company environments</Link><div style={{margin:"30px 0"}}><div style={{color:"#d6a64b",fontSize:11,letterSpacing:2}}>COMPANY APPLICATION GENERATOR</div><h1 style={{fontSize:38,margin:"8px 0"}}>Configure a new company</h1><p style={{color:"#9aabc0",lineHeight:1.6}}>Define the company's identity and operating structure. PETRUS will generate its configuration manifest within this installation.</p></div><form onSubmit={submit} style={{display:"grid",gap:18}}><section className="panel" style={{padding:22}}><h2 style={{marginTop:0}}>01 · Company identity</h2><div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(230px,1fr))",gap:14}}><Field label="Company display name" value={name} onChange={setName} required placeholder="e.g. ABC Energy Limited"/><Field label="Registered legal name" value={legalName} onChange={setLegalName} placeholder="Optional"/><Field label="Country" value={country} onChange={setCountry} required/><Field label="Timezone" value={timezone} onChange={setTimezone} required/><Field label="Currency (ISO 4217)" value={currency} onChange={setCurrency} required/></div></section><section className="panel" style={{padding:22}}><h2 style={{marginTop:0}}>02 · Operating model</h2><div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(150px,1fr))",gap:10}}>{["upstream","midstream","downstream","integrated"].map(x=><button type="button" key={x} onClick={()=>setModel(x)} className={model===x?"btn":"btn-secondary"} style={{textTransform:"capitalize"}}>{x}</button>)}</div></section><section className="panel" style={{padding:22}}><h2 style={{marginTop:0}}>03 · Brand identity</h2><div style={{display:"flex",gap:20,flexWrap:"wrap"}}><ColorField label="Primary colour" value={primary} onChange={setPrimary}/><ColorField label="Accent colour" value={accent} onChange={setAccent}/><div style={{padding:16,borderRadius:12,background:primary,minWidth:180}}><div style={{color:accent,fontWeight:800,letterSpacing:2}}>PETRUS</div><div style={{fontSize:13,marginTop:10}}>Company workspace preview</div></div></div></section><section className="panel" style={{padding:22}}><h2 style={{marginTop:0}}>04 · Facilities</h2>{facilities.map((f,i)=><div key={i} style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(140px,1fr))",gap:10,marginBottom:12}}><Field label="Facility name" value={f.name} onChange={v=>updateFacility(i,"name",v)} required/><Field label="Code" value={f.code} onChange={v=>updateFacility(i,"code",v)} required/><div><label className="label">Facility type</label><select className="field" value={f.type} onChange={e=>updateFacility(i,"type",e.target.value)}>{facilityTypes.map(t=><option key={t} value={t}>{t.replaceAll("_"," ")}</option>)}</select></div><Field label="Country" value={f.country} onChange={v=>updateFacility(i,"country",v)} required/><Field label="Region / State" value={f.region} onChange={v=>updateFacility(i,"region",v)}/></div>)}<button type="button" className="btn-secondary" onClick={()=>setFacilities(a=>[...a,{name:"",code:"",type:"other",country,region:""}])}>+ Add facility</button></section><section className="panel" style={{padding:22}}><h2 style={{marginTop:0}}>05 · Departments</h2>{departments.map((d,i)=><div key={i} style={{display:"grid",gridTemplateColumns:"1fr 150px auto",gap:10,marginBottom:10,alignItems:"end"}}><Field label="Department" value={d.name} onChange={v=>updateDept(i,"name",v)}/><Field label="Code" value={d.code} onChange={v=>updateDept(i,"code",v)}/><button type="button" className="btn-secondary" onClick={()=>setDepartments(a=>a.filter((_,n)=>n!==i))}>Remove</button></div>)}<button type="button" className="btn-secondary" onClick={()=>setDepartments(a=>[...a,{name:"",code:""}])}>+ Add department</button></section><section className="panel" style={{padding:22}}><h2 style={{marginTop:0}}>06 · Capability selection</h2><p style={{color:"#9aabc0",fontSize:13}}>Only foundation capabilities marked available can be activated now. Planned industry modules are recorded as planned and are not represented as implemented.</p><div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(230px,1fr))",gap:10}}>{catalogue.map(m=><label key={m.key} style={{display:"flex",gap:10,alignItems:"center",padding:10,border:"1px solid #2b4057",borderRadius:9,opacity:m.ready?1:.65}}><input type="checkbox" disabled={!m.ready} checked={modules.includes(m.key)} onChange={e=>setModules(a=>e.target.checked?[...a,m.key]:a.filter(x=>x!==m.key))}/><span style={{fontSize:13}}>{m.label}<small style={{display:"block",color:m.ready?"#8fbda3":"#d6a64b",marginTop:3}}>{m.ready?"Available":"Planned"}</small></span></label>)}</div></section>{error&&<p style={{color:"#ff9e9e"}}>{error}</p>}<div style={{display:"flex",justifyContent:"space-between",gap:12,flexWrap:"wrap"}}><Link href="/companies" className="btn-secondary" style={{textDecoration:"none"}}>Cancel</Link><button className="btn" disabled={busy}>{busy?"Generating…":"Generate company application →"}</button></div></form></main>}
-function Field({label,value,onChange,required,placeholder}:{label:string;value:string;onChange:(v:string)=>void;required?:boolean;placeholder?:string}){return <div><label className="label">{label}</label><input className="field" value={value} onChange={e=>onChange(e.target.value)} required={required} placeholder={placeholder}/></div>}
-function ColorField({label,value,onChange}:{label:string;value:string;onChange:(v:string)=>void}){return <div><label className="label">{label}</label><input type="color" value={value} onChange={e=>onChange(e.target.value)} style={{width:100,height:44,border:0,background:"transparent"}}/><div style={{fontSize:12,color:"#9aabc0"}}>{value}</div></div>}
+
+import { useState, type FormEvent } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+
+const modules = ["enterprise_core", "workforce", "documents", "workflow"];
+export default function NewCompanyPage() {
+  const router = useRouter();
+  const [name, setName] = useState("");
+  const [legalName, setLegalName] = useState("");
+  const [country, setCountry] = useState("Nigeria");
+  const [operatingModel, setOperatingModel] = useState("integrated");
+  const [facilityName, setFacilityName] = useState("Head Office");
+  const [facilityCode, setFacilityCode] = useState("HQ");
+  const [accessMode, setAccessMode] = useState("local");
+  const [publicBaseUrl, setPublicBaseUrl] = useState("");
+  const [customDomain, setCustomDomain] = useState("");
+  const [selected, setSelected] = useState<string[]>(modules);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [created, setCreated] = useState<{staffPortalUrl:string;downloadConfigUrl:string}|null>(null);
+
+  async function submit(e: FormEvent) {
+    e.preventDefault(); setBusy(true); setError(""); setCreated(null);
+    try {
+      const response = await fetch("/api/companies", {
+        method: "POST", headers: {"Content-Type":"application/json"},
+        body: JSON.stringify({
+          name, legalName, country, operatingModel,
+          facilities: [{name:facilityName,code:facilityCode,type:"corporate_office",country}],
+          departments: [{name:"Administration",code:"ADMIN"}],
+          modules: selected, accessMode, publicBaseUrl, customDomain,
+        }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Application creation failed");
+      setCreated(data.application);
+    } catch (err) { setError((err as Error).message); }
+    finally { setBusy(false); }
+  }
+
+  return <main style={{maxWidth:900,margin:"0 auto",padding:"36px 22px",color:"#e8eef6"}}>
+    <Link href="/companies" style={{color:"#9aabc0"}}>← Company environments</Link>
+    <h1 style={{fontSize:34,marginBottom:8}}>Create institutional application</h1>
+    <p style={{color:"#9aabc0",lineHeight:1.6}}>Configure the institution, select its initial modules and provision its employee portal.</p>
+    <form onSubmit={submit} className="panel" style={{padding:24,marginTop:24}}>
+      <h2>Institution details</h2>
+      <label className="label">Company name</label><input className="field" required value={name} onChange={e=>setName(e.target.value)} />
+      <label className="label">Legal name</label><input className="field" value={legalName} onChange={e=>setLegalName(e.target.value)} />
+      <label className="label">Country</label><input className="field" required value={country} onChange={e=>setCountry(e.target.value)} />
+      <label className="label">Operating model</label>
+      <select className="field" value={operatingModel} onChange={e=>setOperatingModel(e.target.value)}>
+        {["upstream","midstream","downstream","integrated"].map(v=><option key={v} value={v}>{v}</option>)}
+      </select>
+      <h2 style={{marginTop:24}}>Primary facility</h2>
+      <label className="label">Facility name</label><input className="field" required value={facilityName} onChange={e=>setFacilityName(e.target.value)} />
+      <label className="label">Facility code</label><input className="field" required value={facilityCode} onChange={e=>setFacilityCode(e.target.value)} />
+      <h2 style={{marginTop:24}}>Employee access</h2>
+      <label className="label">Access mode</label>
+      <select className="field" value={accessMode} onChange={e=>setAccessMode(e.target.value)}>
+        <option value="local">Local / customer server</option><option value="gateway">Gateway subdomain</option><option value="custom_domain">Customer domain</option>
+      </select>
+      <label className="label">Public base URL (optional)</label><input className="field" value={publicBaseUrl} onChange={e=>setPublicBaseUrl(e.target.value)} placeholder="https://operations.example.com" />
+      {accessMode==="custom_domain" && <><label className="label">Custom domain</label><input className="field" value={customDomain} onChange={e=>setCustomDomain(e.target.value)} placeholder="operations.example.com" /></>}
+      <h2 style={{marginTop:24}}>Initial modules</h2>
+      <div style={{display:"flex",gap:16,flexWrap:"wrap"}}>
+        {["enterprise_core","workforce","documents","workflow","complaints"].map(m=><label key={m}><input type="checkbox" checked={selected.includes(m)} onChange={e=>setSelected(s=>e.target.checked?[...s,m]:s.filter(x=>x!==m))}/> {m.replace(/_/g," ")}</label>)}
+      </div>
+      {error && <p style={{color:"#f87171"}}>{error}</p>}
+      <button disabled={busy} className="btn" style={{marginTop:28,width:"100%",padding:16}}>{busy?"Creating application…":"CREATE APPLICATION"}</button>
+    </form>
+    {created && <section className="panel" style={{padding:24,marginTop:20}}>
+      <h2>Application provisioned</h2><p>Your institutional employee portal is ready.</p>
+      <p><a href={created.staffPortalUrl} style={{color:"#d6a64b"}}>{created.staffPortalUrl}</a></p>
+      <p><a href={created.downloadConfigUrl} style={{color:"#d6a64b"}}>Download app configuration</a></p>
+    </section>}
+  </main>;
+}

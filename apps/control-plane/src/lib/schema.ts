@@ -33,6 +33,13 @@ export const companies = pgTable(
     operatingModel: text("operating_model").notNull(),
     configVersion: text("config_version").notNull().default("1.0.0"),
     status: text("status").notNull().default("active"),
+    publicBaseUrl: text("public_base_url"),
+    accessMode: text("access_mode").notNull().default("local"),
+    gatewaySlug: text("gateway_slug"),
+    customDomain: text("custom_domain"),
+    portalEnabled: boolean("portal_enabled").notNull().default(true),
+    appConfig: jsonb("app_config").notNull().default({}),
+    createdByLabel: text("created_by_label"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
@@ -41,6 +48,17 @@ export const companies = pgTable(
     installIdx: index("companies_install_idx").on(t.installationId),
   })
 );
+
+export const institutionalApps = pgTable("institutional_apps", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  packageVersion: text("package_version").notNull().default("1.0.0"),
+  config: jsonb("config").notNull().default({}),
+  status: text("status").notNull().default("active"),
+  publishedAt: timestamp("published_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
 
 export const facilities = pgTable(
   "facilities",
