@@ -16,5 +16,6 @@ jobs:
       - run: pnpm typecheck:demo
       - run: pnpm test:demo
       - run: pnpm test:auth
+      - run: pnpm test:access
       - run: pnpm build
       - run: pnpm build:demo
