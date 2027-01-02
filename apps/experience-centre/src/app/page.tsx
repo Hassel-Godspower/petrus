@@ -4,7 +4,7 @@ import { useState } from "react";
 import {
   Activity, ArrowRight, Building2, CheckCircle2, Database,
   ClipboardCheck, Factory, FileCheck2, Gauge, HardHat, LayoutDashboard,
-  LockKeyhole, ShieldCheck, Users, Workflow, X
+  LockKeyhole, Menu, ShieldCheck, Users, Workflow, X
 } from "lucide-react";
 
 type View = "overview" | "workforce" | "compliance" | "facilities";
