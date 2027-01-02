@@ -42,6 +42,6 @@ export function getOidcConfiguration(): OidcConfiguration {
   return {
     enabled: value.enabled, configured: value.enabled && missing.length === 0,
     issuer: value.issuer, clientId: value.clientId, redirectUri: value.redirectUri,
-    clientSecret: value.clientSecret, scopes: value.scopes.split(/\\s+/).filter(Boolean), missing,
+    clientSecret: value.clientSecret, scopes: value.scopes.split(/\s+/).filter(Boolean), missing,
   };
 }
