@@ -1,11 +1,10 @@
 # PETRUS Engineering Log
 
-## Phase G — Customer OIDC sign-in vertical
-- Added customer-operated OIDC Authorization Code + PKCE using openid-client.
-- Added one-time, five-minute server-side authorization transactions with hashed state, nonce and PKCE verifier.
-- Added start and callback routes; callback accepts only pre-provisioned issuer/subject mappings within the selected company and installation.
-- Successful sign-in creates the existing hashed HttpOnly portal session and device record; IdP tokens are not persisted.
-- Portal session resolution now supports either active local credentials or an active, issuer-mapped OIDC user.
-- Local employee login remains available as customer-controlled break-glass access.
-- Added migration 0009 and operator/security documentation.
-- Remaining: admin identity provisioning UI/API, automated Keycloak hostile-case tests, login throttling, route authorization inventory, live customer IdP and DB migration validation.
+## Phase H — Isolated Vercel Experience Centre
+- Added a standalone Next.js application under apps/experience-centre, with no database or control-plane dependency.
+- Added public product landing content, synthetic executive dashboard and navigable workforce, SOP/compliance and facilities demonstration views.
+- Added guided tour and customer deployment enquiry links.
+- Clearly labels all demonstration metrics and records as fictional/synthetic.
+- Added security response headers and Vercel project-root deployment guidance.
+- Documented separation from customer-owned production installations.
+- No Vercel project, domain, DNS or public deployment was created; deployment still requires authorized Vercel project configuration.
