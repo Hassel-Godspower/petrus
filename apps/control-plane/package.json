@@ -9,7 +9,8 @@
     "lint": "eslint src",
     "typecheck": "tsc --noEmit",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "node scripts/migrate.mjs"
+    "db:migrate": "node scripts/migrate.mjs",
+    "test:auth": "node --experimental-strip-types --test src/lib/oidc-config.test.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.10.0",

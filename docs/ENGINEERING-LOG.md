@@ -1,20 +1,20 @@
 # PETRUS Engineering Log
 
-## Phase H — Isolated Vercel Experience Centre
-- Added a standalone Next.js application under apps/experience-centre, with no database or control-plane dependency.
-- Added public product landing content, synthetic executive dashboard and navigable workforce, SOP/compliance and facilities demonstration views.
-- Added guided tour and customer deployment enquiry links.
-- Clearly labels all demonstration metrics and records as fictional/synthetic.
-- Added security response headers and Vercel project-root deployment guidance.
-- Documented separation from customer-owned production installations.
-- No Vercel project, domain, DNS or public deployment was created; deployment still requires authorized Vercel project configuration.
+## Phase G — Customer OIDC sign-in and browser-binding hardening
+- Implemented customer-operated OIDC Authorization Code + PKCE using openid-client, with customer issuer discovery and a disabled-by-default feature flag.
+- Uses S256 PKCE, random state and nonce, and five-minute one-time server-side transactions.
+- Hardened the authorization transaction against login CSRF by binding it to an HttpOnly, SameSite=Lax browser cookie; callback requires both matching state and browser binding.
+- Added exact configured callback-path validation, HTTPS enforcement, required openid scope and authorization-response issuer comparison when supplied.
+- External identities remain explicitly pre-provisioned by company + issuer + subject. Email auto-linking and IdP permission mapping are not allowed.
+- Successful sign-in creates the existing hashed HttpOnly PETRUS portal session and device record; local break-glass login remains.
+- Added migration 0010 and automated configuration tests.
+- Live customer IdP, disposable Keycloak hostile-case suite, customer database migration, admin identity provisioning UI, login throttling, provider logout and full API authorization inventory remain outstanding.
 
-
-## Phase I — Interactive operational demonstration
-- Added a typed synthetic task lifecycle for employee submission and supervisor approval, return for correction, or rejection.
-- Task records retain the exact SOP identifier and version assigned; workflow actions do not rewrite the SOP reference.
-- Added role-switched employee, supervisor and manager experiences to the isolated Experience Centre.
-- Added evidence-required submission, supervisor rationale for returns/rejections, department KPI summaries, and resettable in-browser demo state.
-- KPI compliance counts only supervisor-verified tasks; pending, returned and rejected tasks are excluded.
-- Added Vitest coverage for required evidence, permitted transitions, supervisor decision rationale, verified-only KPI calculation and SOP version retention.
-- Simulation uses synthetic text evidence only; no file uploads, customer database, production API or external integration is connected.
+## Experience Centre — Role-based preview and mobile optimization
+- Expanded the role preview to CEO, executive, department manager, supervisor, employee, HR manager, HSE officer, finance officer and IT administrator.
+- Each role has a distinct sample workspace, dashboard content, operational responsibilities and scoped sample data.
+- Employee and supervisor roles can exercise the synthetic task/evidence/verification lifecycle; manager and executive roles see department or enterprise reporting.
+- HR, HSE, finance and IT previews show separate illustrative work areas and explicitly do not claim live production integration.
+- Added responsive role selection, mobile-first task layout, horizontally scrollable tables, touch-sized controls, focus-visible states and reduced-motion support.
+- Updated the public Experience Centre header and workspace spacing for narrow screens.
+- The role switcher is a sales-preview simulation only; production authorization remains enforced by customer-configured PETRUS roles and API guards.

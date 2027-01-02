@@ -46,10 +46,10 @@ export default function ExperienceCentre(){
   const title=nav.find(n=>n[0]===view)?.[1] ?? "Executive overview";
   return <main>
     <div style={{borderBottom:"1px solid #24364b",background:"rgba(7,17,30,.92)"}}>
-      <div className="shell" style={{height:76,display:"flex",alignItems:"center",justifyContent:"space-between",gap:20}}>
+      <div className="shell site-header-inner">
         <a href="#" aria-label="PETRUS home"><Logo/></a>
-        <div className="eyebrow" style={{display:"flex",alignItems:"center",gap:8}}><span style={{width:7,height:7,borderRadius:10,background:"#58c58b"}}/> Interactive product experience</div>
-        <a className="btn" href="mailto:info@highvaluesolutions.net?subject=PETRUS%20Deployment%20Enquiry">Request deployment <ArrowRight size={15}/></a>
+        <div className="eyebrow site-tagline" style={{display:"flex",alignItems:"center",gap:8}}><span style={{width:7,height:7,borderRadius:10,background:"#58c58b"}}/> Interactive product experience</div>
+        <a className="btn header-cta" href="mailto:info@highvaluesolutions.net?subject=PETRUS%20Deployment%20Enquiry">Request deployment <ArrowRight size={15}/></a>
       </div>
     </div>
 
@@ -99,7 +99,7 @@ export default function ExperienceCentre(){
               </div>
               <div style={{marginTop:"auto",paddingTop:20,borderTop:"1px solid #26394f"}}><div className="pill"><span style={{width:6,height:6,background:"#59c78e",borderRadius:10,marginRight:7}}/> DEMO ENVIRONMENT</div><p style={{fontSize:10,color:"#8296aa",lineHeight:1.5}}>No live company data. No customer system connection.</p></div>
             </aside>
-            <section style={{padding:24,flex:1,minWidth:0}}>
+            <section className="demo-content" style={{padding:24,flex:1,minWidth:0}}>
               <div style={{display:"flex",justifyContent:"space-between",gap:12,alignItems:"center",flexWrap:"wrap",marginBottom:23}}>
                 <div><div className="eyebrow">ASTERION ENERGY GROUP / DEMO</div><h3 style={{fontSize:24,margin:"7px 0 0"}}>{title}</h3></div>
                 <div className="pill">02 JAN 2027 · SIMULATED</div>

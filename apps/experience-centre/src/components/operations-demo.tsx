@@ -22,7 +22,6 @@ export default function OperationsDemo() {
   const [employeeNote, setEmployeeNote] = useState("");
   const [reviewNote, setReviewNote] = useState("");
   const [message, setMessage] = useState("");
-  const selected = state.tasks.find((task) => task.id === selectedId) ?? state.tasks[0];
   const kpis = useMemo(() => calculateKpis(state.tasks), [state.tasks]);
   const departments = useMemo(() => calculateDepartmentKpis(state.tasks), [state.tasks]);
   const visibleTasks = role === "employee"

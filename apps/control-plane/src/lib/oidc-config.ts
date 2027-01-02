@@ -33,15 +33,27 @@ export function getOidcConfiguration(): OidcConfiguration {
     !value.clientSecret ? "PETRUS_OIDC_CLIENT_SECRET" : "",
     !value.redirectUri ? "PETRUS_OIDC_REDIRECT_URI" : "",
   ].filter(Boolean) : [];
-  const issuerIsHttps = value.issuer?.startsWith("https://") ||
-    (process.env.NODE_ENV !== "production" && value.issuer?.startsWith("http://localhost"));
-  const redirectIsHttps = value.redirectUri?.startsWith("https://") ||
-    (process.env.NODE_ENV !== "production" && value.redirectUri?.startsWith("http://localhost"));
-  if (value.enabled && value.issuer && !issuerIsHttps) missing.push("OIDC issuer must use HTTPS; localhost HTTP is allowed only outside production.");
-  if (value.enabled && value.redirectUri && !redirectIsHttps) missing.push("OIDC redirect URI must use HTTPS; localhost HTTP is allowed only outside production.");
+
+  const allowLocalHttp = process.env.NODE_ENV !== "production";
+  if (value.enabled && value.issuer) {
+    const issuer = new URL(value.issuer);
+    const secure = issuer.protocol === "https:" || (allowLocalHttp && issuer.protocol === "http:" && ["localhost", "127.0.0.1", "::1"].includes(issuer.hostname));
+    if (!secure) missing.push("OIDC issuer must use HTTPS; loopback HTTP is allowed only outside production.");
+    if (issuer.username || issuer.password || issuer.search || issuer.hash) missing.push("OIDC issuer must not contain credentials, query parameters or fragments.");
+  }
+  if (value.enabled && value.redirectUri) {
+    const redirect = new URL(value.redirectUri);
+    const secure = redirect.protocol === "https:" || (allowLocalHttp && redirect.protocol === "http:" && ["localhost", "127.0.0.1", "::1"].includes(redirect.hostname));
+    if (!secure) missing.push("OIDC redirect URI must use HTTPS; loopback HTTP is allowed only outside production.");
+    if (redirect.pathname !== "/api/auth/oidc/callback" || redirect.username || redirect.password || redirect.search || redirect.hash) {
+      missing.push("OIDC redirect URI must be the exact /api/auth/oidc/callback endpoint without credentials, query or fragment.");
+    }
+  }
+  const scopes = value.scopes.split(/\s+/).filter(Boolean);
+  if (value.enabled && !scopes.includes("openid")) missing.push("OIDC scopes must include openid.");
   return {
     enabled: value.enabled, configured: value.enabled && missing.length === 0,
     issuer: value.issuer, clientId: value.clientId, redirectUri: value.redirectUri,
-    clientSecret: value.clientSecret, scopes: value.scopes.split(/\s+/).filter(Boolean), missing,
+    clientSecret: value.clientSecret, scopes, missing,
   };
 }

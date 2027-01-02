@@ -1,4 +1,4 @@
-export type DemoRole = "employee" | "supervisor" | "manager";
+export type DemoRole = "ceo" | "executive" | "department_manager" | "supervisor" | "employee" | "hr_manager" | "hse_officer" | "finance_officer" | "it_admin";
 export type TaskStatus = "assigned" | "submitted" | "returned" | "verified" | "rejected";
 export type ReviewDecision = "approve" | "return" | "reject";
 
