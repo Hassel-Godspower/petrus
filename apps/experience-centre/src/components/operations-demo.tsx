@@ -105,7 +105,7 @@ export default function OperationsDemo() {
     <div className="role-context"><div><div className="eyebrow">Currently previewing</div><strong>{selectedRole.label} workspace</strong><p className="muted">{selectedRole.description}</p></div><span className="pill">SIMULATED PERMISSIONS</span></div>
 
     <div className="role-kpis">
-      {#METRICS#}
+      {[{ label: "Verified tasks", value: kpis.verified, icon: Check }, { label: "Compliance rate", value: kpis.complianceRate + "%", icon: Activity }, { label: "Awaiting review", value: kpis.pendingReview, icon: ClipboardCheck }, { label: "First-pass approval", value: kpis.firstPassRate + "%", icon: ShieldCheck }].map((item) => { const Icon = item.icon; return <div className="panel" key={item.label} style={{ padding: 14, minWidth: 0 }}><Icon size={16} color="#d6a64b"/><div className="metric" style={{ marginTop: 8 }}>{item.value}</div><div className="muted" style={{ fontSize: 10, marginTop: 5 }}>{item.label}</div></div>; })}
     </div>
 
     {role === "ceo" && <div className="role-grid">
