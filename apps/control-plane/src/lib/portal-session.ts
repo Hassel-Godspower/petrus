@@ -48,7 +48,7 @@ export async function resolvePortalSession(
       AND e.status = 'active'
       AND c.portal_enabled = true
       AND c.installation_id = ${installationId}
-      AND (d.id IS NULL OR d.revoked_at IS NULL)
+      AND (ps.device_id IS NULL OR (d.id IS NOT NULL AND d.revoked_at IS NULL))
       AND (${scope.slug ?? null}::text IS NULL OR c.slug = ${scope.slug ?? null})
       AND (${scope.companyId ?? null}::uuid IS NULL OR ps.company_id = ${scope.companyId ?? null})
     LIMIT 1
@@ -81,6 +81,9 @@ function hasPermission(granted: string[], required: string): boolean {
   if (granted.includes("*") || granted.includes(required)) return true;
   const [area] = required.split(":");
   if (granted.includes(`${area}:*`)) return true;
+  if (required === "workforce:manage" || required === "attendance:manage") {
+    return granted.includes("workforce:admin");
+  }
   if (required === "workforce:read") {
     return granted.some((p) => ["workforce:manage", "workforce:admin"].includes(p));
   }

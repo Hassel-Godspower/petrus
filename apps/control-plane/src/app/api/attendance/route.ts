@@ -65,7 +65,7 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
-    if (!body || typeof body.companyId !== "string" || !body.companyId) {
+    if (!body || typeof body !== "object" || typeof body.companyId !== "string" || !body.companyId) {
       return NextResponse.json({ error: "A valid companyId is required" }, { status: 400 });
     }
     const isCorrection = body.eventType === "correction" || body.correctedBy;

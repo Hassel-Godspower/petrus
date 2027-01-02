@@ -31,7 +31,7 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ slug: stri
       SELECT c.id AS credential_id, c.employee_id, c.password_hash, c.disabled_at,
         concat_ws(' ', e.first_name, e.last_name) AS full_name,
         e.employee_number, e.status AS employee_status
-      FROM employee_credentials c JOIN employees e ON e.id = c.employee_id
+      FROM employee_credentials c JOIN employees e ON e.id = c.employee_id AND e.company_id = c.company_id
       WHERE c.company_id = ${company.id} AND lower(c.username) = lower(${username}) LIMIT 1
     `);
     const rows = (result as any).rows ?? result;
