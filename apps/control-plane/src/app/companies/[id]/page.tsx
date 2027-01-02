@@ -24,7 +24,7 @@ export default async function CompanyDetail({ params }: { params: Promise<{ id: 
 
   const portalPath = `/portal/${c.slug}`;
   const staffUrl = c.publicBaseUrl
-    ? c.publicBaseUrl.replace(/\\/+$/, "") + portalPath
+    ? c.publicBaseUrl.replace(/\/+$/, "") + portalPath
     : portalPath;
   const modeLabel = c.accessMode === "gateway"
     ? "Cloudflare / managed gateway"
