@@ -1,11 +1,9 @@
-# PETRUS Engineering Log
 
-## Phase J — Enterprise access administration foundation
-- Added migration 0011 for system-role metadata, administrator permissions and the expanded built-in operational role catalogue.
-- Added strict Zod validation and a controlled permission vocabulary.
-- Added institution-scoped role catalogue APIs and employee role assignment APIs.
-- Added audit events for role creation, update, deletion and employee role assignment.
-- Protected system-role deletion and the company_admin role from modification; privileged grants are reserved for company administrators.
-- Added the Access Administration page for viewing roles, creating custom roles and assigning roles to employees.
-- Queries constrain institution ownership and installation ID. OIDC identity linking remains separate from local PETRUS role assignment.
-- Department/facility attributes are not yet complete row-level authorization. Full route inventory, scoped query enforcement and hostile cross-scope tests remain mandatory.
+
+## Phase K — organizational authorization enforcement foundation
+- Portal session context now includes the authenticated employee's department and facility identifiers.
+- Added a shared, testable organizational-scope policy. Company administrators and explicit workforce administrators retain company-wide workforce scope; other users are constrained to their assigned department/facility, with self-only fallback for unscoped accounts.
+- Employee list results are filtered server-side by organizational scope. Employee creation is denied when a portal administrator has no organizational scope and rejects target departments/facilities outside the caller's scope.
+- Employee creation validates department and facility ownership against the selected institution; audit attribution now records the authenticated employee or installation operator.
+- Institution detail API no longer exposes company records anonymously; it requires trusted installation developer authentication or a same-institution portal session with institution read/manage permission.
+- Added automated scope-policy tests. This is an incremental foundation: attendance, cases, workflow, document and reporting routes still require a complete resource-by-resource authorization pass and hostile integration tests.

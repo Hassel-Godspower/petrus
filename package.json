@@ -15,6 +15,7 @@
     "build:demo": "pnpm --filter @petrus/experience-centre build",
     "typecheck:demo": "pnpm --filter @petrus/experience-centre typecheck",
     "test:demo": "pnpm --filter @petrus/experience-centre test",
-    "test:auth": "pnpm --filter @petrus/control-plane test:auth"
+    "test:auth": "pnpm --filter @petrus/control-plane test:auth",
+    "test:access": "pnpm --filter @petrus/control-plane test:access"
   }
 }

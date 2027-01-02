@@ -10,6 +10,7 @@ const installationId = process.env.PETRUS_INSTALLATION_ID || "local-installation
 export type PortalSessionContext = {
   sessionId: string; companyId: string; companyName: string; companySlug: string;
   employeeId: string; employeeNumber: string; fullName: string; roleCode: string;
+  departmentId: string | null; facilityId: string | null;
   permissions: string[]; deviceId: string | null; expiresAt: Date;
 };
 
@@ -22,6 +23,7 @@ export async function resolvePortalSession(req: NextRequest, scope: SessionScope
     SELECT ps.id AS session_id, ps.company_id, c.name AS company_name,
       c.slug AS company_slug, ps.employee_id, e.employee_number,
       concat_ws(' ', e.first_name, e.last_name) AS full_name,
+      e.department_id, e.facility_id,
       COALESCE(r.code, 'employee') AS role_code,
       COALESCE(r.permissions, '[]'::jsonb) AS permissions,
       ps.device_id, ps.expires_at
@@ -57,8 +59,9 @@ export async function resolvePortalSession(req: NextRequest, scope: SessionScope
   return {
     sessionId: row.session_id, companyId: row.company_id, companyName: row.company_name,
     companySlug: row.company_slug, employeeId: row.employee_id, employeeNumber: row.employee_number,
-    fullName: row.full_name, roleCode: row.role_code, permissions,
-    deviceId: row.device_id ?? null, expiresAt: new Date(row.expires_at)
+    fullName: row.full_name, roleCode: row.role_code,
+    departmentId: row.department_id ?? null, facilityId: row.facility_id ?? null,
+    permissions, deviceId: row.device_id ?? null, expiresAt: new Date(row.expires_at)
   };
 }
 
@@ -70,6 +73,23 @@ function hasPermission(granted: string[], required: string): boolean {
   if (required === "workforce:read") return granted.some((p) => ["workforce:manage", "workforce:admin"].includes(p));
   if (required === "attendance:read") return granted.includes("attendance:manage") || granted.includes("workforce:admin");
   return false;
+}
+
+export function isCompanyWideWorkforceAdmin(session: PortalSessionContext): boolean {
+  return session.roleCode === "company_admin" || session.permissions.includes("*") ||
+    session.permissions.includes("workforce:admin");
+}
+
+export function isWithinOrganizationalScope(
+  session: PortalSessionContext,
+  target: { employeeId?: string | null; departmentId?: string | null; facilityId?: string | null }
+): boolean {
+  if (isCompanyWideWorkforceAdmin(session)) return true;
+  if (target.employeeId && target.employeeId === session.employeeId) return true;
+  if (!session.departmentId && !session.facilityId) return false;
+  if (session.departmentId && target.departmentId !== session.departmentId) return false;
+  if (session.facilityId && target.facilityId !== session.facilityId) return false;
+  return true;
 }
 
 export async function requireCompanyWorkforceAccess(req: NextRequest, companyId: string, permission: string): Promise<NextResponse | null> {
