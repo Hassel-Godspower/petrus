@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { employees, auditEvents, companies } from "@/lib/schema";
 import { employeeInputSchema } from "@/lib/employee";
-import { requireDevAuth } from "@/lib/auth";
+import { requireCompanyWorkforceAccess } from "@/lib/portal-session";
 import { desc, eq, and } from "drizzle-orm";
 
 export const dynamic = "force-dynamic";
@@ -12,9 +12,6 @@ export const dynamic = "force-dynamic";
  * List employees for a company (installation-scoped via company ownership).
  */
 export async function GET(req: NextRequest) {
-  const denied = requireDevAuth(req);
-  if (denied) return denied;
-
   const companyId = req.nextUrl.searchParams.get("companyId");
   if (!companyId) {
     return NextResponse.json(
@@ -22,6 +19,8 @@ export async function GET(req: NextRequest) {
       { status: 400 }
     );
   }
+  const denied = await requireCompanyWorkforceAccess(req, companyId, "workforce:read");
+  if (denied) return denied;
 
   try {
     const rows = await db
@@ -43,9 +42,6 @@ export async function GET(req: NextRequest) {
  * Create an employee record under a company.
  */
 export async function POST(req: NextRequest) {
-  const denied = requireDevAuth(req);
-  if (denied) return denied;
-
   try {
     const parsed = employeeInputSchema.safeParse(await req.json());
     if (!parsed.success) {
@@ -55,6 +51,8 @@ export async function POST(req: NextRequest) {
       );
     }
     const input = parsed.data;
+    const denied = await requireCompanyWorkforceAccess(req, input.companyId, "workforce:manage");
+    if (denied) return denied;
 
     // Ensure company exists
     const [company] = await db

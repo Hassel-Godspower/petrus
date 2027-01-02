@@ -7,7 +7,7 @@ import {
 import { companyInputSchema, slugify, moduleCatalogue } from "@/lib/company";
 import { provisionInstitutionalApp } from "@/lib/provisioning";
 import { requireDevAuth } from "@/lib/auth";
-import { desc, eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 
 export const dynamic = "force-dynamic";
 const installationId = process.env.PETRUS_INSTALLATION_ID || "local-installation";
@@ -23,8 +23,16 @@ const defaultRoles = [
 
 export async function GET(req: NextRequest) {
   const denied = requireDevAuth(req);
-  if (denied) return denied;
   try {
+    if (denied) {
+      const session = await resolvePortalSession(req);
+      if (!session) return denied;
+      const [company] = await db.select().from(companies).where(and(
+        eq(companies.id, session.companyId),
+        eq(companies.installationId, installationId)
+      )).limit(1);
+      return NextResponse.json({ companies: company ? [company] : [] });
+    }
     const rows = await db.select().from(companies)
       .where(eq(companies.installationId, installationId))
       .orderBy(desc(companies.createdAt));

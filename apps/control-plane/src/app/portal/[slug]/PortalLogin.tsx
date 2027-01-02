@@ -35,17 +35,6 @@ export function PortalLogin({
       });
       const d = await r.json();
       if (!r.ok) throw new Error(d.error || "Login failed");
-      if (typeof window !== "undefined") {
-        sessionStorage.setItem(
-          `petrus.portal.${slug}`,
-          JSON.stringify({
-            token: d.token,
-            expiresAt: d.expiresAt,
-            employee: d.employee,
-            company: d.company,
-          })
-        );
-      }
       router.push(`/workforce?companyId=${d.company.id}`);
     } catch (err) {
       setError((err as Error).message);

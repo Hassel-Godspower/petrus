@@ -7,7 +7,7 @@ import {
   companies,
 } from "@/lib/schema";
 import { checkInOutSchema, correctionSchema } from "@/lib/attendance";
-import { requireDevAuth } from "@/lib/auth";
+import { requireCompanyWorkforceAccess } from "@/lib/portal-session";
 import { desc, eq, and, gte, lte } from "drizzle-orm";
 
 export const dynamic = "force-dynamic";
@@ -17,9 +17,6 @@ export const dynamic = "force-dynamic";
  * List attendance events (optional filters).
  */
 export async function GET(req: NextRequest) {
-  const denied = requireDevAuth(req);
-  if (denied) return denied;
-
   const companyId = req.nextUrl.searchParams.get("companyId");
   if (!companyId) {
     return NextResponse.json(
@@ -27,6 +24,9 @@ export async function GET(req: NextRequest) {
       { status: 400 }
     );
   }
+
+  const denied = await requireCompanyWorkforceAccess(req, companyId, "attendance:read");
+  if (denied) return denied;
 
   const employeeId = req.nextUrl.searchParams.get("employeeId");
   const from = req.nextUrl.searchParams.get("from");
@@ -63,12 +63,18 @@ export async function GET(req: NextRequest) {
  * - Correction: correctionSchema (requires correctedBy + notes)
  */
 export async function POST(req: NextRequest) {
-  const denied = requireDevAuth(req);
-  if (denied) return denied;
-
   try {
     const body = await req.json();
+    if (!body || typeof body.companyId !== "string" || !body.companyId) {
+      return NextResponse.json({ error: "A valid companyId is required" }, { status: 400 });
+    }
     const isCorrection = body.eventType === "correction" || body.correctedBy;
+    const denied = await requireCompanyWorkforceAccess(
+      req,
+      typeof body.companyId === "string" ? body.companyId : "",
+      "attendance:manage"
+    );
+    if (denied) return denied;
 
     if (isCorrection) {
       return handleCorrection(body);

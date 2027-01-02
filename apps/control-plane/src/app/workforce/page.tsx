@@ -84,6 +84,12 @@ export default function WorkforcePage() {
     }
   }
 
+  async function logout() {
+    const slug = companies[0]?.slug;
+    if (slug) await fetch(`/api/portal/${slug}/logout`, { method: "POST" });
+    window.location.href = slug ? `/portal/${slug}` : "/";
+  }
+
   async function createEmployee(e: FormEvent) {
     e.preventDefault();
     if (!companyId) return;
@@ -159,6 +165,11 @@ export default function WorkforcePage() {
               </option>
             ))}
           </select>
+          {companies.length === 1 && (
+            <button type="button" onClick={logout} style={inactiveTab}>
+              Sign out
+            </button>
+          )}
           {tab === "employees" && companyId && (
             <button
               type="button"

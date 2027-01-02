@@ -164,3 +164,21 @@ No existing tables, APIs or documented contracts were removed. All changes prese
 - Release publishing is configured but has not been exercised by pushing a version tag.
 - The image has not been built or smoke-tested in this environment; run the GitHub Actions release workflow before distributing a customer installer.
 - Phase B portal session hardening remains outstanding.
+
+
+## Session 8 — Portal session hardening (Phase B) (2027-01-02)
+
+### Shipped
+- Replaced browser sessionStorage bearer-token persistence with an HttpOnly, SameSite=Lax session cookie; Secure is enabled in production.
+- Added server-side portal session resolution against the customer database, including expiry, revocation, employee status, device status, company slug, and installation scope checks.
+- Added session introspection and logout endpoints.
+- Added employee-owned device revocation endpoint; revoking a device also revokes all sessions for that device.
+- Added permission checks to workforce employee and attendance APIs. Portal access is restricted to the authenticated employee's company and role permissions; the development setup token remains a controlled alternative.
+- Assigned the first bootstrap administrator the seeded company_admin role and added a migration backfill for the earliest existing credential per company.
+- Made development/setup-token authentication fail closed in production when the token is not configured.
+- Added security audit events for successful login, failed login, logout, and device revocation.
+
+### Acceptance boundary
+- This phase does not implement OIDC/MFA, login rate limiting, password-change UX, or a complete RBAC policy engine.
+- The existing kiosk flow remains a separate integration boundary and needs its own device-authentication design.
+- Run migration 0006 and verify all session and permission paths with a disposable institution before production use.

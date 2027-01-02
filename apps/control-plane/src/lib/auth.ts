@@ -1,40 +1,29 @@
 /**
- * PETRUS development-only auth guard.
+ * Development/setup API token guard.
  *
- * Production installations MUST replace this with a customer-operated
- * OIDC provider (Keycloak recommended) and enforce MFA + RBAC.
- *
- * Behaviour:
- * - If PETRUS_DEV_API_TOKEN is unset → open (development convenience).
- * - If set → require matching Bearer token or x-petrus-dev-token header.
- *
- * This is intentionally minimal and will be removed once real IAM is wired.
+ * Local development may run without a token. Production fails closed unless a
+ * customer-configured setup token is present. Customer OIDC will replace this
+ * transitional setup path in a later identity phase.
  */
-
 import { NextRequest, NextResponse } from "next/server";
 
 const DEV_TOKEN = process.env.PETRUS_DEV_API_TOKEN;
 
 export function requireDevAuth(req: NextRequest | Request): NextResponse | null {
-  if (!DEV_TOKEN) {
-    // Development mode with no token configured — allow through.
-    // Log a one-time warning in real deployments via startup health.
-    return null;
-  }
+  if (!DEV_TOKEN && process.env.NODE_ENV !== "production") return null;
 
   const header =
     req.headers.get("authorization")?.replace(/^Bearer\s+/i, "") ||
     req.headers.get("x-petrus-dev-token");
 
-  if (header === DEV_TOKEN) {
-    return null; // authorised
-  }
+  if (DEV_TOKEN && header === DEV_TOKEN) return null;
 
   return NextResponse.json(
     {
-      error: "Unauthorised",
-      message:
-        "Development API token required. Set PETRUS_DEV_API_TOKEN and send it as Bearer or x-petrus-dev-token.",
+      error: "Authentication required",
+      message: DEV_TOKEN
+        ? "A valid PETRUS setup token is required for this operation."
+        : "Configure PETRUS_DEV_API_TOKEN for protected setup operations, or use the customer identity provider when enabled.",
     },
     { status: 401 }
   );

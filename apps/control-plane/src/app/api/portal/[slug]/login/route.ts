@@ -4,6 +4,7 @@ import { companies } from "@/lib/schema";
 import { and, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { hashToken, newDeviceKey, newSessionToken, verifyPassword } from "@/lib/portal-auth";
+import { PORTAL_SESSION_COOKIE } from "@/lib/portal-session";
 
 export const dynamic = "force-dynamic";
 const installationId = process.env.PETRUS_INSTALLATION_ID || "local-installation";
@@ -35,34 +36,55 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ slug: stri
     `);
     const rows = (result as any).rows ?? result;
     const row = Array.isArray(rows) ? rows[0] : null;
-    if (!row || row.disabled_at) return NextResponse.json({ error: "Invalid credentials" }, { status: 401 });
+    if (!row || row.disabled_at || !verifyPassword(password, row.password_hash as string)) {
+      await db.execute(sql`
+        INSERT INTO audit_events (company_id, actor, action, resource_type, metadata)
+        VALUES (${company.id}, 'anonymous', 'portal.login_failed', 'portal_session',
+          ${JSON.stringify({ username, reason: row?.disabled_at ? "disabled" : "invalid_credentials" })}::jsonb)
+      `);
+      return NextResponse.json({ error: "Invalid username or password" }, { status: 401 });
+    }
     if (row.employee_status !== "active") return NextResponse.json({ error: "Account inactive" }, { status: 403 });
-    if (!verifyPassword(password, row.password_hash as string)) return NextResponse.json({ error: "Invalid credentials" }, { status: 401 });
 
     const token = newSessionToken();
     const tokenHash = hashToken(token);
     const expiresAt = new Date(Date.now() + 12 * 60 * 60 * 1000);
     const deviceKey = newDeviceKey();
-    let deviceId: string | null = null;
     const device = await db.execute(sql`
       INSERT INTO devices (company_id, employee_id, device_key, label, platform, user_agent, last_seen_at)
       VALUES (${company.id}, ${row.employee_id}, ${deviceKey}, ${deviceLabel || platform + " browser"},
         ${platform}, ${req.headers.get("user-agent") || null}, now()) RETURNING id
     `);
     const deviceRows = (device as any).rows ?? device;
-    deviceId = Array.isArray(deviceRows) ? deviceRows[0]?.id ?? null : null;
+    const deviceId = Array.isArray(deviceRows) ? deviceRows[0]?.id ?? null : null;
     await db.execute(sql`
       INSERT INTO portal_sessions (company_id, employee_id, device_id, token_hash, expires_at, device_label)
       VALUES (${company.id}, ${row.employee_id}, ${deviceId}, ${tokenHash}, ${expiresAt.toISOString()}, ${deviceLabel || null})
     `);
     await db.execute(sql`UPDATE employee_credentials SET last_login_at = now(), updated_at = now() WHERE id = ${row.credential_id}`);
-    return NextResponse.json({
-      token, expiresAt: expiresAt.toISOString(),
+    await db.execute(sql`
+      INSERT INTO audit_events (company_id, actor, action, resource_type, resource_id, metadata)
+      VALUES (${company.id}, ${`employee:${row.employee_number}`}, 'portal.login', 'portal_session',
+        (SELECT id::text FROM portal_sessions WHERE token_hash = ${tokenHash}),
+        ${JSON.stringify({ platform })}::jsonb)
+    `);
+
+    const response = NextResponse.json({
+      expiresAt: expiresAt.toISOString(),
       employee: { id: row.employee_id, fullName: row.full_name, employeeNumber: row.employee_number },
       company: { id: company.id, name: company.name, slug: company.slug },
-      deviceKey, portalPath: `/portal/${company.slug}`,
+      portalPath: `/portal/${company.slug}`,
     });
-  } catch (e: any) {
-    return NextResponse.json({ error: "Login failed", detail: process.env.NODE_ENV === "development" ? String(e) : undefined }, { status: 500 });
+    response.cookies.set(PORTAL_SESSION_COOKIE, token, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      path: "/",
+      expires: expiresAt,
+    });
+    response.headers.set("Cache-Control", "no-store");
+    return response;
+  } catch {
+    return NextResponse.json({ error: "Login failed" }, { status: 500 });
   }
 }

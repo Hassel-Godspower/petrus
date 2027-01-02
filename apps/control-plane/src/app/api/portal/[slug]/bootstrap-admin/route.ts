@@ -38,8 +38,10 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ slug: stri
     const firstName = parts.shift() || "Portal";
     const lastName = parts.join(" ") || "Administrator";
     const inserted = await db.execute(sql`
-      INSERT INTO employees (company_id, employee_number, first_name, last_name, status, hire_date)
-      VALUES (${company.id}, ${input.employeeNumber}, ${firstName}, ${lastName}, 'active', CURRENT_DATE)
+      INSERT INTO employees (company_id, employee_number, first_name, last_name, role_id, status, hire_date)
+      VALUES (${company.id}, ${input.employeeNumber}, ${firstName}, ${lastName},
+        (SELECT id FROM company_roles WHERE company_id = ${company.id} AND code = 'company_admin' LIMIT 1),
+        'active', CURRENT_DATE)
       ON CONFLICT (company_id, employee_number) DO NOTHING RETURNING id
     `);
     let employeeId = ((inserted as any).rows ?? inserted)?.[0]?.id as string | undefined;
