@@ -7,6 +7,7 @@ import {
 import { companyInputSchema, slugify, moduleCatalogue } from "@/lib/company";
 import { provisionInstitutionalApp } from "@/lib/provisioning";
 import { requireDevAuth } from "@/lib/auth";
+import { resolvePortalSession } from "@/lib/portal-session";
 import { and, desc, eq } from "drizzle-orm";
 
 export const dynamic = "force-dynamic";
