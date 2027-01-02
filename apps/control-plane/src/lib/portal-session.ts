@@ -40,6 +40,9 @@ export async function resolvePortalSession(
     FROM portal_sessions ps
     JOIN companies c ON c.id = ps.company_id
     JOIN employees e ON e.id = ps.employee_id AND e.company_id = ps.company_id
+    JOIN employee_credentials ec
+      ON ec.employee_id = ps.employee_id AND ec.company_id = ps.company_id
+      AND ec.disabled_at IS NULL
     LEFT JOIN company_roles r ON r.id = e.role_id AND r.company_id = e.company_id
     LEFT JOIN devices d ON d.id = ps.device_id AND d.company_id = ps.company_id
     WHERE ps.token_hash = ${hashToken(token)}
