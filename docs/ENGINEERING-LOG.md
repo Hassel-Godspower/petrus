@@ -147,3 +147,20 @@ No existing tables, APIs or documented contracts were removed. All changes prese
 - Local portal authentication is an initial offline-capable foundation, not a complete production IAM system.
 - Production acceptance still requires customer-operated OIDC/MFA, secure cookie/session handling, session revocation endpoints, login throttling, password-change UX, and authorization checks on every protected API.
 - Validate the migration sequence and run the full typecheck/build and end-to-end provisioning/login tests before a production release.
+
+
+## Session 7 — Production image distribution (Phase A) (2027-01-02)
+
+### Shipped
+- Added a customer production Compose profile that deploys a version-pinned GHCR image only.
+- Added a one-shot migration service; application startup waits for successful migrations.
+- Added a tag-triggered GitHub Actions workflow to build and publish PETRUS images to GHCR.
+- Enabled build provenance and SBOM attestations on published images.
+- Included SQL migrations and the migration runner in the runtime image so the one-shot migration service can execute.
+- Updated the deployment manager to use the production Compose profile and pull published images instead of building customer deployments.
+- Added a customer installation smoke-test runbook covering health, CREATE APPLICATION, portal bootstrap/login, and migration idempotency.
+
+### Acceptance boundary
+- Release publishing is configured but has not been exercised by pushing a version tag.
+- The image has not been built or smoke-tested in this environment; run the GitHub Actions release workflow before distributing a customer installer.
+- Phase B portal session hardening remains outstanding.

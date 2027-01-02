@@ -39,6 +39,8 @@ COPY --from=build --chown=petrus:petrus /app/apps/control-plane/public ./apps/co
 COPY --from=build --chown=petrus:petrus /app/node_modules ./node_modules
 COPY --from=build --chown=petrus:petrus /app/apps/control-plane/node_modules ./apps/control-plane/node_modules
 COPY --from=build --chown=petrus:petrus /app/packages ./packages
+COPY --from=build --chown=petrus:petrus /app/database/migrations ./database/migrations
+COPY --from=build --chown=petrus:petrus /app/apps/control-plane/scripts ./apps/control-plane/scripts
 USER petrus
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=40s --retries=3 \
