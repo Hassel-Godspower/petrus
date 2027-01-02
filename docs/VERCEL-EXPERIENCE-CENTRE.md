@@ -33,3 +33,14 @@ The customer control plane remains at `apps/control-plane` and production instal
 
 ## Current status
 Code and CI foundation only. No Vercel project, domain, DNS record or public deployment is created by this repository commit. Deployment requires an authorized Vercel project creation and domain decision.
+
+
+## Phase I — Interactive operational simulation
+The Experience Centre now includes a **Task & KPI simulation** view. Switch between Employee, Supervisor and Manager roles. Employees submit a completion record against the immutable SOP version attached to the task. Supervisors approve, return for correction or reject submissions; a reason is required for return/rejection. Manager reporting recalculates by department. Only supervisor-verified tasks count as compliant. Use **Reset demo** to restore the seeded fictional records.
+
+This is deliberately a browser-only product demonstration. It is not the PETRUS production workflow engine, does not persist records to a server, does not upload evidence files, and does not contact customer systems. The demo uses text evidence placeholders only.
+
+### Test
+- `pnpm --filter @petrus/experience-centre typecheck`
+- `pnpm test:demo`
+- `pnpm build:demo`

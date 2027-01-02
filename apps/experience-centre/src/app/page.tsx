@@ -1,13 +1,14 @@
 "use client";
 
 import { useState } from "react";
+import OperationsDemo from "../components/operations-demo";
 import {
   Activity, ArrowRight, Building2, CheckCircle2, Database,
   ClipboardCheck, Factory, FileCheck2, Gauge, HardHat, LayoutDashboard,
   LockKeyhole, Menu, ShieldCheck, Users, Workflow, X
 } from "lucide-react";
 
-type View = "overview" | "workforce" | "compliance" | "facilities";
+type View = "overview" | "workforce" | "compliance" | "facilities" | "operations";
 
 const metrics = [
   { label: "Active workforce", value: "1,284", change: "+4.8%", icon: Users },
@@ -106,6 +107,7 @@ export default function ExperienceCentre(){
               {view==="workforce"&&<><div className="panel" style={{padding:16,marginBottom:14}}><div style={{display:"flex",justifyContent:"space-between",alignItems:"center"}}><div><div className="muted" style={{fontSize:11}}>Registered employees</div><div className="metric">1,284</div></div><Users color="#d6a64b" size={28}/></div><div style={{display:"flex",gap:10,marginTop:15,flexWrap:"wrap"}}>{["Field operations · 412","Engineering · 286","HSE · 174","Finance & Admin · 96"].map(x=><span className="pill" key={x}>{x}</span>)}</div></div><div className="panel" style={{padding:16}}><strong style={{fontSize:13}}>Workforce activity</strong>{["Attendance and shift records","Department and reporting lines","Role-based employee access","Facility-level workforce distribution"].map(x=><div key={x} style={{display:"flex",gap:10,alignItems:"center",padding:"13px 0",borderBottom:"1px solid #25394d",fontSize:12}}><CheckCircle2 size={15} color="#75c99a"/>{x}</div>)}</div></>}
               {view==="compliance"&&<><div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(120px,1fr))",gap:10,marginBottom:15}}>{[{v:"96.4%",l:"Verified compliance"},{v:"142",l:"Tasks assigned"},{v:"08",l:"Awaiting review"}].map(x=><div className="panel" key={x.l} style={{padding:15}}><div className="metric">{x.v}</div><div className="muted" style={{fontSize:10,marginTop:5}}>{x.l}</div></div>)}</div><div className="panel" style={{padding:16}}><strong style={{fontSize:13}}>Illustrative SOP lifecycle</strong>{["Department head publishes controlled SOP","Supervisor assigns shift-based tasks","Employee completes task and submits evidence","Supervisor verifies or returns for correction","Verified outcomes contribute to KPI reporting"].map((x,i)=><div key={x} style={{display:"flex",gap:12,padding:"14px 0",borderBottom:"1px solid #25394d"}}><span style={{width:24,height:24,borderRadius:20,background:"#26394c",color:"#e6c27b",display:"grid",placeItems:"center",fontSize:11}}>{i+1}</span><span style={{fontSize:12,lineHeight:1.6}}>{x}</span></div>)}</div></>}
               {view==="facilities"&&<div className="panel" style={{padding:16}}><strong style={{fontSize:13}}>Facility register</strong>{facilities.map(f=><div key={f.name} style={{padding:"14px 0",borderBottom:"1px solid #26394f",display:"flex",justifyContent:"space-between",gap:12,alignItems:"center"}}><div><div style={{fontSize:12,fontWeight:700}}>{f.name}</div><div className="muted" style={{fontSize:10,marginTop:5}}>{f.type} · {f.region}</div></div><div style={{textAlign:"right"}}><div style={{fontSize:11,color:"#75c99a"}}>{f.status}</div><div style={{fontSize:11,color:"#e5c27d",marginTop:5}}>Readiness {f.score}</div></div></div>)}</div>}
+              {view==="operations"&&<OperationsDemo/>}
               <div style={{fontSize:10,color:"#71869c",marginTop:15}}>Demonstration only. Features and values shown are illustrative and do not represent a live customer installation.</div>
             </section>
           </div>
