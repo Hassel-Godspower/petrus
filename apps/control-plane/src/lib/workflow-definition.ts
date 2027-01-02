@@ -70,4 +70,4 @@ export const workflowDefinitionSchema = z.object({
 export type WorkflowDefinition = z.infer<typeof workflowDefinitionSchema>;
 
 export const workflowKeySchema = z.string().trim().min(2).max(80).regex(/^[a-z][a-z0-9_-]*$/, "Use lowercase letters, numbers, hyphens, and underscores.");
-export const workflowVersionSchema = z.string().regex(/^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$/, "Version must use MAJOR.MINOR.PATCH format.");
+export const workflowVersionSchema = z.string().regex(/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/, "Version must use MAJOR.MINOR.PATCH format.");
