@@ -197,3 +197,20 @@ No existing tables, APIs or documented contracts were removed. All changes prese
 ### Acceptance boundary
 - No live Cloudflare tunnel, DNS record, certificate, gateway worker, or external route was provisioned or tested; no credentials were available and no connectivity is fabricated.
 - The Hosting & Domain panel is a configuration/status view. Secure in-product editing and live route health checks remain future work.
+
+
+## Session 10 — Installer wizard polish (Phase D) (2027-01-02)
+
+### Shipped
+- Reworked Create Institutional Application into a three-step wizard: Institution, Access & Modules, and Review & Create.
+- Added client-side step validation for required institution/facility values, facility code format, public URL syntax, custom-domain requirement, and module selection.
+- Added a review screen before provisioning and a success screen with a copyable employee portal URL and application configuration link.
+- Added explicit messaging that gateway/custom-domain routing still requires operator DNS, TLS, and ingress verification; local mode remains independent.
+- Improved API boundary handling for malformed JSON, Zod validation failures, duplicate identifiers, database connection errors, and generic provisioning failures.
+- Preserved transactional provisioning so an unsuccessful transaction does not commit partial institution records.
+- Added `docs/INSTALLER-WIZARD.md` with operator sequence, recovery behaviour, security boundaries, and acceptance smoke tests.
+
+### Acceptance boundary
+- The wizard does not install Docker, configure the host, provision TLS, create DNS/tunnels, or configure OIDC/MFA.
+- The first-administrator bootstrap remains a separate documented portal step after CREATE APPLICATION.
+- Full browser E2E and disposable PostgreSQL transaction tests remain required before production release.
