@@ -6,7 +6,7 @@ const names = ["NODE_ENV","PETRUS_OIDC_ENABLED","PETRUS_OIDC_ISSUER","PETRUS_OID
 function withEnvironment(values: Record<string,string>, run: () => void) {
   const before = Object.fromEntries(names.map((name) => [name, process.env[name]]));
   for (const name of names) delete process.env[name];
-  Object.assign(process.env, values);
+  for (const [key, value] of Object.entries(values)) process.env[key] = value;
   try { run(); }
   finally {
     for (const name of names) {
