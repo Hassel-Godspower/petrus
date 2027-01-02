@@ -41,6 +41,7 @@ export default function ExperienceCentre(){
     ["workforce","Workforce",Users],
     ["compliance","SOP & compliance",FileCheck2],
     ["facilities","Facilities",Building2]
+    ["operations","Task & KPI simulation",Activity]
   ];
   const title=nav.find(n=>n[0]===view)?.[1] ?? "Executive overview";
   return <main>
