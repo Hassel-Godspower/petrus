@@ -13,4 +13,6 @@ jobs:
       # A lockfile is not committed yet; generate one in CI until the dependency set is frozen.
       - run: pnpm install --no-frozen-lockfile
       - run: pnpm typecheck
+      - run: pnpm typecheck:demo
       - run: pnpm build
+      - run: pnpm build:demo
