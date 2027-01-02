@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { isCompanyWideWorkforceAdmin, isWithinOrganizationalScope, type PortalSessionContext } from "./portal-session.ts";
+import { isCompanyWideWorkforceAdmin, isWithinOrganizationalScope, type PortalSessionContext } from "./organizational-scope.ts";
 
 const base: PortalSessionContext = {
   sessionId: "s", companyId: "c", companyName: "Example", companySlug: "example",

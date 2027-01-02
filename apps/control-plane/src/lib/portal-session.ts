@@ -75,22 +75,7 @@ function hasPermission(granted: string[], required: string): boolean {
   return false;
 }
 
-export function isCompanyWideWorkforceAdmin(session: PortalSessionContext): boolean {
-  return session.roleCode === "company_admin" || session.permissions.includes("*") ||
-    session.permissions.includes("workforce:admin");
-}
-
-export function isWithinOrganizationalScope(
-  session: PortalSessionContext,
-  target: { employeeId?: string | null; departmentId?: string | null; facilityId?: string | null }
-): boolean {
-  if (isCompanyWideWorkforceAdmin(session)) return true;
-  if (target.employeeId && target.employeeId === session.employeeId) return true;
-  if (!session.departmentId && !session.facilityId) return false;
-  if (session.departmentId && target.departmentId !== session.departmentId) return false;
-  if (session.facilityId && target.facilityId !== session.facilityId) return false;
-  return true;
-}
+export { isCompanyWideWorkforceAdmin, isWithinOrganizationalScope } from "@/lib/organizational-scope";
 
 export async function requireCompanyWorkforceAccess(req: NextRequest, companyId: string, permission: string): Promise<NextResponse | null> {
   const devDenied = requireDevAuth(req);
