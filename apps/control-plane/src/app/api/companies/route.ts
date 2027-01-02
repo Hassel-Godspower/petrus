@@ -14,12 +14,19 @@ export const dynamic = "force-dynamic";
 const installationId = process.env.PETRUS_INSTALLATION_ID || "local-installation";
 
 const defaultRoles = [
-  { name: "Company Administrator", code: "company_admin", permissions: ["company:*","facility:*","department:*","module:read","workforce:admin","audit:read"] },
-  { name: "Management", code: "management", permissions: ["dashboard:read","reports:read","approvals:manage"] },
-  { name: "HR Manager", code: "hr_manager", permissions: ["workforce:manage","attendance:read","reports:workforce"] },
-  { name: "Facility Manager", code: "facility_manager", permissions: ["facility:assigned","reports:facility"] },
-  { name: "Employee", code: "employee", permissions: ["profile:self","attendance:self","tasks:self"] },
-  { name: "Auditor", code: "auditor", permissions: ["audit:read","reports:read"] },
+  { name: "Company Administrator", code: "company_admin", permissions: ["company:*","facility:*","department:*","module:read","workforce:admin","audit:read","access:manage","role:read"], isSystem: true },
+  { name: "Management", code: "management", permissions: ["dashboard:read","reports:read","approvals:manage"], isSystem: true },
+  { name: "Chief Executive Officer", code: "ceo", permissions: ["dashboard:read","reports:read","reports:enterprise","facility:read","workforce:read","approvals:read","audit:read"], isSystem: true },
+  { name: "Executive", code: "executive", permissions: ["dashboard:read","reports:read","reports:enterprise","facility:read","workforce:read","approvals:read"], isSystem: true },
+  { name: "Department Manager", code: "department_manager", permissions: ["dashboard:read","reports:read","reports:department","workforce:read","workforce:manage","workflow:read","workflow:manage","approvals:manage"], isSystem: true },
+  { name: "Supervisor", code: "supervisor", permissions: ["dashboard:read","workforce:read","attendance:read","tasks:read","tasks:verify","approvals:manage"], isSystem: true },
+  { name: "HR Manager", code: "hr_manager", permissions: ["workforce:manage","attendance:read","reports:workforce"], isSystem: true },
+  { name: "HSE Officer", code: "hse_officer", permissions: ["dashboard:read","hse:read","hse:manage","safety:read","safety:manage","reports:hse"], isSystem: true },
+  { name: "Finance Officer", code: "finance_officer", permissions: ["dashboard:read","finance:read","finance:manage","approvals:read","reports:finance"], isSystem: true },
+  { name: "IT Administrator", code: "it_administrator", permissions: ["dashboard:read","identity:read","identity:manage","device:read","device:manage","system:read"], isSystem: true },
+  { name: "Facility Manager", code: "facility_manager", permissions: ["facility:assigned","reports:facility"], isSystem: true },
+  { name: "Employee", code: "employee", permissions: ["profile:self","attendance:self","tasks:self","documents:self"], isSystem: true },
+  { name: "Auditor", code: "auditor", permissions: ["audit:read","reports:read"], isSystem: true },
 ];
 
 export async function GET(req: NextRequest) {

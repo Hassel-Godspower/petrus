@@ -124,6 +124,8 @@ export const companyRoles = pgTable(
     name: text("name").notNull(),
     code: text("code").notNull(),
     permissions: jsonb("permissions").notNull().default([]),
+    isSystem: boolean("is_system").notNull().default(false),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => ({
     companyRoleUq: uniqueIndex("company_role_uq").on(t.companyId, t.code),

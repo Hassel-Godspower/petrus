@@ -1,0 +1,6 @@
+import { z } from "zod";
+export const permissionCatalogue = [
+"access:manage","role:read","dashboard:read","reports:read","reports:enterprise","reports:department","reports:facility","reports:workforce","reports:hse","reports:finance","company:read","company:manage","facility:read","facility:manage","department:read","department:manage","module:read","workforce:read","workforce:manage","attendance:read","attendance:manage","workflow:read","workflow:manage","approvals:read","approvals:manage","tasks:read","tasks:verify","tasks:self","profile:self","attendance:self","documents:self","hse:read","hse:manage","safety:read","safety:manage","finance:read","finance:manage","identity:read","identity:manage","device:read","device:manage","system:read","audit:read"
+] as const;
+export const roleInputSchema=z.object({companyId:z.string().uuid().optional(),name:z.string().trim().min(2).max(100),code:z.string().trim().min(2).max(50).regex(/^[a-z][a-z0-9_]*$/),permissions:z.array(z.enum(permissionCatalogue)).max(permissionCatalogue.length).default([])}).strict();
+export const roleUpdateSchema=z.object({name:z.string().trim().min(2).max(100).optional(),permissions:z.array(z.enum(permissionCatalogue)).max(permissionCatalogue.length).optional()}).strict();
