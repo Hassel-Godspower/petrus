@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import {
-  Banknote, Building2, Check, CheckCircle2, ClipboardCheck, Gauge,
+  Activity, Banknote, Building2, Check, CheckCircle2, ClipboardCheck, Gauge,
   HardHat, LockKeyhole, RotateCcw, ShieldCheck, UserRound, Users, X
 } from "lucide-react";
 import {
@@ -177,7 +177,7 @@ function ActionList({ items }: { items: string[] }) {
   return <ul className="action-list">{items.map((item) => <li key={item}><CheckCircle2 size={14}/>{item}</li>)}</ul>;
 }
 
-function TaskWorkspace({ tasks, role, selected, selectedId, setSelectedId, evidence, setEvidence, employeeNote, setEmployeeNote, reviewNote, setReviewNote, run, state }: {
+function TaskWorkspace({ tasks, role, selectedId, setSelectedId, evidence, setEvidence, employeeNote, setEmployeeNote, reviewNote, setReviewNote, run, state }: {
   tasks: DemoTask[]; role: "employee" | "supervisor"; selectedId: string;
   setSelectedId: (id: string) => void; evidence: string; setEvidence: (value: string) => void;
   employeeNote: string; setEmployeeNote: (value: string) => void; reviewNote: string;
