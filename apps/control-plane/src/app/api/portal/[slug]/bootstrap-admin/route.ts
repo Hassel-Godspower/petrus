@@ -67,6 +67,6 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ slug: stri
     });
   } catch (e: any) {
     if (e?.code === "23505") return NextResponse.json({ error: "Username or employee already exists" }, { status: 409 });
-    return NextResponse.json({ error: "Bootstrap failed — ensure migrations 0002, 0004 and 0005 are applied", detail: process.env.NODE_ENV === "development" ? String(e) : undefined }, { status: 500 });
+    return NextResponse.json({ error: "Bootstrap failed — ensure migrations 0002, 0004, 0005 and 0006 are applied", detail: process.env.NODE_ENV === "development" ? String(e) : undefined }, { status: 500 });
   }
 }

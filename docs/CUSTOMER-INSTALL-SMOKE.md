@@ -37,16 +37,17 @@ Run it on a disposable customer-like Linux host before approving a release.
 5. Use the one-time administrator bootstrap flow documented by the deployed
    environment. Set the initial administrator password and confirm that the
    administrator can sign in at the staff portal.
-6. Create or invite a test employee using the institution's workforce setup.
+6. Confirm the portal login response sets an HttpOnly session cookie and does not return a bearer token. The browser should not store a portal token in sessionStorage or localStorage.
+7. Create or invite a test employee using the institution's workforce setup.
    Sign in with that employee's credentials. Confirm that the portal displays the
    institution branding and that a portal session/device record is persisted.
-7. Verify migration idempotency by restarting the stack and checking that the
+8. Verify migration idempotency by restarting the stack and checking that the
    migration service reports existing migrations as skipped:
 
        docker compose --env-file .env -f docker-compose.prod.yml up -d
        docker compose --env-file .env -f docker-compose.prod.yml logs migrate
 
-8. Remove the disposable installation only after preserving any test evidence:
+9. Remove the disposable installation only after preserving any test evidence:
 
        docker compose --env-file .env -f docker-compose.prod.yml down
 
