@@ -1,43 +1,56 @@
 #!/usr/bin/env bash
 # PETRUS Deployment Manager
-# Customer-controlled installation, backup and recovery utility.
+# Customer-side lifecycle tooling. Production deployments use prebuilt GHCR images.
 set -Eeuo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
-export PETRUS_VERSION="${PETRUS_VERSION:-0.1.1}"
-export COMPOSE_FILE="${PETRUS_COMPOSE_FILE:-docker-compose.prod.yml}"
-
-VERSION="${PETRUS_VERSION:-0.1.1}"
-IMAGE_TAG="ghcr.io/hassel-godspower/petrus:${VERSION}"
-PG_IMAGE="postgres:16.6-alpine"
+COMPOSE_FILE="${PETRUS_COMPOSE_FILE:-docker-compose.prod.yml}"
 
 log()  { printf '[PETRUS] %s\n' "$*"; }
 warn() { printf '[PETRUS] WARNING: %s\n' "$*" >&2; }
 die()  { printf '[PETRUS] ERROR: %s\n' "$*" >&2; exit 1; }
 
+env_value() {
+  local key="$1"
+  [[ -f .env ]] || return 0
+  awk -F= -v key="$key" '$1 == key { sub(/^[^=]*=/, ""); print; exit }' .env
+}
+
+version() {
+  local value="${PETRUS_VERSION:-$(env_value PETRUS_VERSION)}"
+  [[ -n "$value" ]] || die "Set PETRUS_VERSION in .env to a published release."
+  printf '%s' "$value"
+}
+
+image_tag() {
+  printf 'ghcr.io/hassel-godspower/petrus:%s' "$(version)"
+}
+
+compose() {
+  [[ -f .env ]] || die ".env is required. Run ./deployment/petrus configure first."
+  docker compose --env-file .env -f "$COMPOSE_FILE" "$@"
+}
+
 usage() {
   cat <<EOF
-PETRUS Deployment Manager v${VERSION}
+PETRUS Deployment Manager
 Usage: ./deployment/petrus <command> [args]
 
 Commands:
-  version                       Print version
-  check                         Check host prerequisites and available resources
+  version                       Print selected PETRUS release version
+  check                         Check host prerequisites and resources
   configure                     Create .env from .env.example if missing
-  build-images                  Build application image for this platform
-  export-images <archive.tar>   Export application and database images
-  import-images <archive.tar>   Import a previously exported offline image bundle
-  install [--offline]           Validate config, start services and run health checks
+  build-images                  Pull the selected published PETRUS image (no local build)
+  export-images <archive.tar>   Export PETRUS and PostgreSQL images for offline install
+  import-images <archive.tar>   Import an offline image bundle
+  install [--offline]           Install from GHCR or imported offline images
   status                        Show service status and application health
-  backup [destination.tar.gz]   Create a consistent PostgreSQL + storage backup
-  restore <backup.tar.gz>       Restore a backup (stops services; destructive)
-  uninstall                     Stop services; data volumes are retained
+  backup [destination.tar.gz]   Create a database + storage backup
+  restore <backup.tar.gz>       Restore a backup (destructive; confirmation required)
+  uninstall                     Stop services; named data volumes are retained
 
-Notes:
-  - Running install twice is safe (idempotent Compose up).
-  - Never overwrites an existing database without explicit restore confirmation.
-  - Offline install never contacts HighValue or any external registry.
+Set PETRUS_VERSION in .env to the exact published release tag without the leading v.
 EOF
 }
 
@@ -47,20 +60,20 @@ need_docker() {
 }
 
 check() {
-  log "Host prerequisite check (v${VERSION})"
+  log "Host prerequisite check"
   need_docker
   docker compose version
   if command -v nproc >/dev/null; then log "CPU cores: $(nproc)"; fi
   if command -v free >/dev/null; then free -h; fi
   df -h "$ROOT" || true
-  log "Check completed. Confirm sizing against expected workload and retention before production."
+  log "Check completed. Confirm sizing against expected workload and retention."
 }
 
 configure() {
   if [[ ! -f .env ]]; then
     cp .env.example .env
     chmod 600 .env
-    log "Created .env. Edit it and set strong unique secrets before install."
+    log "Created .env. Set PETRUS_VERSION and strong unique secrets before install."
   else
     log ".env already exists; leaving it unchanged."
   fi
@@ -68,22 +81,27 @@ configure() {
 
 build_images() {
   need_docker
-  log "Building ${IMAGE_TAG}"
-  docker compose -f "$COMPOSE_FILE" pull app
-  log "Build complete."
+  local tag
+  tag="$(image_tag)"
+  log "Pulling published image $tag (customer hosts do not build PETRUS source)"
+  compose pull app migrate
+  docker image inspect "$tag" >/dev/null
+  log "Image available."
 }
 
 export_images() {
   need_docker
   [[ -n "${1:-}" ]] || { usage; exit 2; }
   local archive="$1"
-  docker image inspect "${IMAGE_TAG}" >/dev/null 2>&1 || docker compose build app
-  log "Pulling ${PG_IMAGE} (if needed)"
-  docker pull "${PG_IMAGE}"
-  log "Exporting images to ${archive}"
-  docker save "${IMAGE_TAG}" "${PG_IMAGE}" -o "${archive}"
-  sha256sum "${archive}"
-  log "Export complete. Transfer this archive and the release package to the customer site."
+  local tag
+  tag="$(image_tag)"
+  compose pull
+  docker image inspect "$tag" >/dev/null || die "PETRUS image was not pulled: $tag"
+  docker image inspect postgres:16.6-alpine >/dev/null || die "PostgreSQL image is missing."
+  log "Exporting images to $archive"
+  docker save "$tag" postgres:16.6-alpine -o "$archive"
+  sha256sum "$archive"
+  log "Export complete. Transfer the archive and matching PETRUS release files securely."
 }
 
 import_images() {
@@ -97,20 +115,20 @@ import_images() {
 install() {
   need_docker
   configure
-  [[ -f .env ]] || die ".env is required"
+  local tag
+  tag="$(image_tag)"
   local offline=false
   if [[ "${1:-}" == "--offline" ]]; then offline=true; fi
 
   if $offline; then
-    docker image inspect "${IMAGE_TAG}" >/dev/null 2>&1 \
-      || die "Offline app image ${IMAGE_TAG} missing. Run import-images first."
-    docker image inspect "${PG_IMAGE}" >/dev/null 2>&1 \
-      || die "Offline PostgreSQL image missing. Run import-images first."
+    docker image inspect "$tag" >/dev/null 2>&1 || die "Offline PETRUS image $tag missing. Run import-images first."
+    docker image inspect postgres:16.6-alpine >/dev/null 2>&1 || die "Offline PostgreSQL image missing. Run import-images first."
     log "Starting offline installation (no pull, no build)"
-    docker compose -f "$COMPOSE_FILE" up -d --no-build --pull never
+    compose up -d --no-build --pull never
   else
-    log "Starting online installation"
-    docker compose -f "$COMPOSE_FILE" pull && docker compose -f "$COMPOSE_FILE" up -d --no-build --pull never
+    log "Pulling release images and starting installation"
+    compose pull
+    compose up -d --no-build --pull never
   fi
   "$0" status
   log "Installation finished. Complete company setup in the control plane."
@@ -118,8 +136,10 @@ install() {
 
 status() {
   need_docker
-  docker compose -f "$COMPOSE_FILE" ps
-  local port="${APP_PORT:-3000}"
+  compose ps
+  local port
+  port="$(env_value APP_PORT)"
+  port="${port:-3000}"
   if command -v curl >/dev/null; then
     log "Health probe → http://127.0.0.1:${port}/api/health"
     curl --fail --silent --show-error "http://127.0.0.1:${port}/api/health" || warn "Health endpoint not yet ready"
@@ -135,9 +155,9 @@ backup() {
   tmp="$(mktemp -d)"
   trap 'rm -rf "$tmp"' EXIT
   log "Dumping database"
-  docker compose -f "$COMPOSE_FILE" exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" "$POSTGRES_DB"' > "$tmp/database.sql"
+  compose exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" "$POSTGRES_DB"' > "$tmp/database.sql"
   log "Copying storage volume"
-  docker compose -f "$COMPOSE_FILE" cp app:/var/petrus/storage "$tmp/storage" 2>/dev/null || mkdir -p "$tmp/storage"
+  compose cp app:/var/petrus/storage "$tmp/storage" 2>/dev/null || mkdir -p "$tmp/storage"
   tar -czf "$dest" -C "$tmp" .
   sha256sum "$dest"
   log "Backup created: $dest"
@@ -153,22 +173,22 @@ restore() {
   tmp="$(mktemp -d)"
   trap 'rm -rf "$tmp"' EXIT
   tar -xzf "$1" -C "$tmp"
-  docker compose -f "$COMPOSE_FILE" up -d db
-  docker compose exec -T db sh -c 'until pg_isready -U "$POSTGRES_USER"; do sleep 2; done'
-  docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "DROP SCHEMA public CASCADE; CREATE SCHEMA public;"'
-  docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < "$tmp/database.sql"
+  compose up -d db
+  compose exec -T db sh -c 'until pg_isready -U "$POSTGRES_USER" -d "$POSTGRES_DB"; do sleep 2; done'
+  compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "DROP SCHEMA public CASCADE; CREATE SCHEMA public;"'
+  compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < "$tmp/database.sql"
   log "Database restored. Restore storage files according to the customer recovery runbook."
 }
 
 uninstall() {
   need_docker
   log "Stopping services (volumes retained)"
-  docker compose -f "$COMPOSE_FILE" down
+  compose down
   log "Uninstall complete. Data volumes remain; remove them manually if required."
 }
 
 case "${1:-}" in
-  version)        echo "PETRUS Deployment Manager v${VERSION}" ;;
+  version)        printf 'PETRUS release %s\n' "$(version)" ;;
   check)          check ;;
   configure)      configure ;;
   build-images)   build_images ;;
