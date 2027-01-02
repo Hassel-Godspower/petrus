@@ -182,3 +182,18 @@ No existing tables, APIs or documented contracts were removed. All changes prese
 - This phase does not implement OIDC/MFA, login rate limiting, password-change UX, or a complete RBAC policy engine.
 - The existing kiosk flow remains a separate integration boundary and needs its own device-authentication design.
 - Run migration 0006 and verify all session and permission paths with a disposable institution before production use.
+
+
+## Session 9 — Gateway contracts (Phase C) (2027-01-02)
+
+### Shipped
+- Confirmed the existing company schema and API validation already support the explicit access modes `local`, `gateway`, and `custom_domain`; no database migration was needed.
+- Added a Hosting & Domain section to the institution detail view showing saved access mode, public base URL, gateway slug, custom domain, and staff portal path.
+- Added mode-specific operator guidance and clear verification boundaries: saved configuration is not proof of DNS, TLS, tunnel, or origin health.
+- Corrected provisioning so a gateway slug is generated only in gateway mode. Local and custom-domain installations no longer imply a HighValue gateway route.
+- Added validation requiring a customer domain when `custom_domain` mode is selected.
+- Documented the optional gateway front-door contract, future `{slug}.petrus.highvaluesolutions.net` convention, customer-owned origin, DNS/TLS responsibilities, security boundaries, and local-mode independence.
+
+### Acceptance boundary
+- No live Cloudflare tunnel, DNS record, certificate, gateway worker, or external route was provisioned or tested; no credentials were available and no connectivity is fabricated.
+- The Hosting & Domain panel is a configuration/status view. Secure in-product editing and live route health checks remain future work.

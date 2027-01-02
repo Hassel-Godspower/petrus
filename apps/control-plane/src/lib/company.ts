@@ -24,6 +24,10 @@ export const companyInputSchema = z.object({
   publicBaseUrl: z.string().url().optional().or(z.literal("")),
   customDomain: z.string().trim().max(200).optional().or(z.literal("")),
   gatewaySlugHint: z.string().trim().max(48).optional().or(z.literal("")),
+}).superRefine((value, ctx) => {
+  if (value.accessMode === "custom_domain" && !value.customDomain?.trim()) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["customDomain"], message: "A custom domain is required when custom-domain access is selected." });
+  }
 });
 export type CompanyInput = z.infer<typeof companyInputSchema>;
 export function makeCompanyManifest(company: any, facilityRows: any[], departmentRows: any[], modules: any[], roles: any[]) {

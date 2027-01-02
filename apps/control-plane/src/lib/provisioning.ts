@@ -123,8 +123,10 @@ export function buildAppConfigPackage(
 }
 
 export function provisionInstitutionalApp(input: ProvisionInput): ProvisionResult {
+  // A gateway slug is meaningful only in gateway mode. Local and
+  // customer-domain installations must never imply a HighValue route.
   const gatewaySlug =
-    input.accessMode === "gateway" || input.gatewaySlugHint
+    input.accessMode === "gateway"
       ? buildGatewaySlug(input.companyName, input.gatewaySlugHint || input.slug)
       : null;
 
